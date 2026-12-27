@@ -7,8 +7,12 @@
 #                    proxy that rewrites the Host header
 #
 # Build:  npm run docker:build    (labels the image with the API version it was built against)
+# Publish: merge main into the `package` branch (.github/workflows/docker-image.yml)
 
-FROM node:22-alpine AS build
+# The build's output is plain JavaScript (the one runtime dependency, undici, has no native code),
+# so it is built once on the builder's own platform; the final stage only copies files, which
+# makes a multi-architecture image cheap to build without emulation.
+FROM --platform=$BUILDPLATFORM node:22-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
@@ -17,7 +21,10 @@ RUN npm run build && npm prune --omit=dev
 
 FROM node:22-alpine
 ARG SIESTA_API_VERSION=unknown
+ARG VERSION=dev
 LABEL org.opencontainers.image.title="siesta-ui" \
+      org.opencontainers.image.version="${VERSION}" \
+      org.opencontainers.image.source="https://github.com/siesta-tool/siesta-ui" \
       org.opencontainers.image.description="Web UI for the Siesta log-analysis API" \
       org.opencontainers.image.licenses="MIT" \
       io.siesta.api-version="${SIESTA_API_VERSION}"

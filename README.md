@@ -82,6 +82,15 @@ npm run dev                 # http://localhost:5173
 | `npm run build` then `npm start`  | production build, served on `PORT`           |
 | `npm run docker:build`            | build the image as `balaktsis/siesta-ui:dev` |
 
+### Releasing the image
+
+`balaktsis/siesta-ui` is published to Docker Hub by
+[docker-image.yml](.github/workflows/docker-image.yml) whenever the `package` branch moves. To
+release, bump `version` in `package.json` on `main`, then merge `main` into `package`. The image
+is built for amd64 and arm64 and tagged with that version and `latest`. A version that is already
+published fails the run. The workflow needs the repository secret `DOCKERHUB_TOKEN`, a Docker Hub
+access token with Read & Write scope.
+
 The stack is SvelteKit 3 (Svelte 5, TypeScript) with
 [adapter-node](https://svelte.dev/docs/kit/adapter-node), Ionic's web components (`@ionic/core`,
 used directly as `ion-*` elements) and ECharts. The app runs in the browser (`ssr = false`). The
