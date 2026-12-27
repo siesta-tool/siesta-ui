@@ -1,0 +1,15 @@
+# Package Managers
+package-lock.json
+pnpm-lock.yaml
+yarn.lock
+bun.lock
+bun.lockb
+
+# Miscellaneous
+/static/
+
+# Generated or pinned: kept byte for byte
+api/openapi.json
+src/lib/api/schema.d.ts
+src/lib/api/meta.ts
+src/lib/api/forms.ts
