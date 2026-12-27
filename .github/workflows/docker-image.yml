@@ -1,15 +1,18 @@
-# Build and publish the image balaktsis/siesta-ui whenever the `package` branch moves, e.g.
-# after merging main into it.
+# Build and publish the image whenever the `package` branch moves, e.g. after merging main into
+# it, to Docker Hub (balaktsis/siesta-ui) and GitHub Packages (ghcr.io/siesta-tool/siesta-ui).
 #
 # Release steps: bump "version" in package.json on main, then merge main into package. The run
-# fails (and publishes nothing) if that version is already published.
+# fails (and publishes nothing) if that version is already published on both registries. If it
+# is on only one, it is copied as it is to the other, without a rebuild.
 #
 # The image is built for linux/amd64 and linux/arm64 on one runner without emulation: the app is
 # built once on the runner's platform and the final stage only copies files (see Dockerfile).
 # It is tagged <version> and latest, and labelled with the API version of api/openapi.json.
 #
 # One-time setup: repository secret DOCKERHUB_TOKEN, a Docker Hub access token of the account in
-# DOCKERHUB_USERNAME below, with Read & Write scope.
+# DOCKERHUB_USERNAME below, with Read & Write scope. GitHub Packages needs no secret: the
+# workflow's own token publishes, and the package is linked to this repository by the image's
+# org.opencontainers.image.source label.
 
 name: Docker image
 
@@ -28,16 +31,19 @@ permissions:
 env:
   DOCKERHUB_USERNAME: balaktsis
   DOCKERHUB_REPO: docker.io/balaktsis/siesta-ui
+  GHCR_REPO: ghcr.io/siesta-tool/siesta-ui
 
 jobs:
   publish:
     if: github.ref == 'refs/heads/package'
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
     steps:
       - uses: actions/checkout@v4
 
-      - name: Read the version and check it is unpublished
-        id: version
+      - name: Check the Docker Hub token
         env:
           HAS_TOKEN: ${{ secrets.DOCKERHUB_TOKEN != '' }}
         run: |
@@ -45,17 +51,6 @@ jobs:
             echo "::error::Repository secret DOCKERHUB_TOKEN is not set (Settings > Secrets and variables > Actions)."
             exit 1
           fi
-          V=$(jq -r .version package.json)
-          if [[ ! "$V" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "::error::package.json version '$V' is not MAJOR.MINOR.PATCH"
-            exit 1
-          fi
-          if docker buildx imagetools inspect "$DOCKERHUB_REPO:$V" >/dev/null 2>&1; then
-            echo "::error::$DOCKERHUB_REPO:$V is already published. Bump the version in package.json on main, then merge into package again."
-            exit 1
-          fi
-          echo "version=$V" >> "$GITHUB_OUTPUT"
-          echo "api=$(jq -r .info.version api/openapi.json)" >> "$GITHUB_OUTPUT"
 
       - uses: docker/setup-buildx-action@v3
 
@@ -64,7 +59,37 @@ jobs:
           username: ${{ env.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      - name: Build and push
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Read the version and see where it is published
+        id: version
+        run: |
+          V=$(jq -r .version package.json)
+          if [[ ! "$V" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::package.json version '$V' is not MAJOR.MINOR.PATCH"
+            exit 1
+          fi
+          published() { docker buildx imagetools inspect "$1:$V" >/dev/null 2>&1 && echo true || echo false; }
+          HUB=$(published "$DOCKERHUB_REPO")
+          GHCR=$(published "$GHCR_REPO")
+          if [ "$HUB" = true ] && [ "$GHCR" = true ]; then
+            echo "::error::$V is already published on Docker Hub and GitHub Packages. Bump the version in package.json on main, then merge into package again."
+            exit 1
+          fi
+          echo "Version $V: on Docker Hub $HUB, on GitHub Packages $GHCR"
+          {
+            echo "version=$V"
+            echo "api=$(jq -r .info.version api/openapi.json)"
+            echo "hub=$HUB"
+            echo "ghcr=$GHCR"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Build and push to both registries
+        if: steps.version.outputs.hub == 'false' && steps.version.outputs.ghcr == 'false'
         env:
           VERSION: ${{ steps.version.outputs.version }}
           API_VERSION: ${{ steps.version.outputs.api }}
@@ -75,6 +100,31 @@ jobs:
             --build-arg SIESTA_API_VERSION="$API_VERSION" \
             --label org.opencontainers.image.revision="$GITHUB_SHA" \
             -t "$DOCKERHUB_REPO:$VERSION" -t "$DOCKERHUB_REPO:latest" \
+            -t "$GHCR_REPO:$VERSION" -t "$GHCR_REPO:latest" \
             --push .
+          echo "Built and published $VERSION (API $API_VERSION) to $DOCKERHUB_REPO and $GHCR_REPO, also as latest" >> "$GITHUB_STEP_SUMMARY"
+
+      # A version on only one registry, e.g. one published before the other registry was added,
+      # is copied from there unchanged, with its digest.
+      - name: Copy to GitHub Packages
+        if: steps.version.outputs.hub == 'true' && steps.version.outputs.ghcr == 'false'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          docker buildx imagetools create -t "$GHCR_REPO:$VERSION" -t "$GHCR_REPO:latest" "$DOCKERHUB_REPO:$VERSION"
+          echo "Copied $DOCKERHUB_REPO:$VERSION to $GHCR_REPO, also as latest" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Copy to Docker Hub
+        if: steps.version.outputs.hub == 'false' && steps.version.outputs.ghcr == 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          docker buildx imagetools create -t "$DOCKERHUB_REPO:$VERSION" -t "$DOCKERHUB_REPO:latest" "$GHCR_REPO:$VERSION"
+          echo "Copied $GHCR_REPO:$VERSION to $DOCKERHUB_REPO, also as latest" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Show the published images
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
           docker buildx imagetools inspect "$DOCKERHUB_REPO:$VERSION"
-          echo "Published $DOCKERHUB_REPO:$VERSION and latest (API $API_VERSION)" >> "$GITHUB_STEP_SUMMARY"
+          docker buildx imagetools inspect "$GHCR_REPO:$VERSION"

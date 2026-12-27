@@ -45,7 +45,8 @@ siesta-ui:
     - siesta-api
 ```
 
-Then open <http://localhost:3000>.
+Then open <http://localhost:3000>. The backend's compose files already include this service. The
+same image is on GitHub Packages as `ghcr.io/siesta-tool/siesta-ui`.
 
 Each browser can switch to another Siesta API from the API pill in the header. The UI server
 still makes the calls, so it offers only `SIESTA_API_URL` and `SIESTA_API_URLS`, unless
@@ -84,12 +85,14 @@ npm run dev                 # http://localhost:5173
 
 ### Releasing the image
 
-`balaktsis/siesta-ui` is published to Docker Hub by
+The image is published as `balaktsis/siesta-ui` on Docker Hub and as
+`ghcr.io/siesta-tool/siesta-ui` on GitHub Packages, by
 [docker-image.yml](.github/workflows/docker-image.yml) whenever the `package` branch moves. To
 release, bump `version` in `package.json` on `main`, then merge `main` into `package`. The image
-is built for amd64 and arm64 and tagged with that version and `latest`. A version that is already
-published fails the run. The workflow needs the repository secret `DOCKERHUB_TOKEN`, a Docker Hub
-access token with Read & Write scope.
+is built for amd64 and arm64 and tagged with that version and `latest` on both registries. A
+version already on both fails the run; one on only one registry is copied to the other. Docker
+Hub needs the repository secret `DOCKERHUB_TOKEN`, an access token with Read & Write scope;
+GitHub Packages needs nothing.
 
 The stack is SvelteKit 3 (Svelte 5, TypeScript) with
 [adapter-node](https://svelte.dev/docs/kit/adapter-node), Ionic's web components (`@ionic/core`,
