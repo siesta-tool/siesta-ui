@@ -48,7 +48,13 @@
 			<p>Indexed logs by storage namespace: their contents, tables and an SQL console.</p>
 		</div>
 		<div class="head-actions">
-			<input class="filter" type="search" placeholder="Filter logs" aria-label="Filter logs" bind:value={filter} />
+			<input
+				class="filter"
+				type="search"
+				placeholder="Filter logs"
+				aria-label="Filter logs"
+				bind:value={filter}
+			/>
 			<ion-button fill="outline" onclick={() => void logContext.refresh()}>
 				<ion-icon slot="start" icon={refreshOutline}></ion-icon>Refresh
 			</ion-button>
@@ -84,7 +90,10 @@
 						disabled={deleting !== null}
 						onclick={() => void deleteNamespace(ns.name, ns.log_count)}
 					>
-						{#if deleting === ns.name}<ion-spinner name="crescent"></ion-spinner>{:else}<ion-icon slot="start" icon={trashOutline}></ion-icon>{/if}
+						{#if deleting === ns.name}<ion-spinner name="crescent"></ion-spinner>{:else}<ion-icon
+								slot="start"
+								icon={trashOutline}
+							></ion-icon>{/if}
 						Delete namespace
 					</ion-button>
 				</div>
@@ -105,7 +114,9 @@
 		<a href="/logs/{encodeURIComponent(ns)}/{encodeURIComponent(log)}">
 			<span class="name">{log}</span>
 			{#if logContext.namespace === ns && logContext.log === log}
-				<span class="current"><ion-icon icon={checkmarkOutline} aria-hidden="true"></ion-icon> current</span>
+				<span class="current">
+					<ion-icon icon={checkmarkOutline} aria-hidden="true"></ion-icon> current
+				</span>
 			{/if}
 			<ion-icon class="go" icon={chevronForward} aria-hidden="true"></ion-icon>
 		</a>

@@ -31,8 +31,7 @@
 	const data = $derived(meta?.data ?? null);
 	const isCurrent = $derived(logContext.namespace === ns && logContext.log === log);
 	const known = $derived(
-		!logContext.loaded ||
-			logContext.namespaces.some((n) => n.name === ns && n.logs.includes(log))
+		!logContext.loaded || logContext.namespaces.some((n) => n.name === ns && n.logs.includes(log))
 	);
 
 	let tables = $state<string[]>([]);
@@ -52,7 +51,9 @@
 		}
 		try {
 			const res = await unwrap(
-				api.GET('/indexing/batches', { params: { query: { log_name: log, storage_namespace: ns } } })
+				api.GET('/indexing/batches', {
+					params: { query: { log_name: log, storage_namespace: ns } }
+				})
 			);
 			batches = res.batches;
 		} catch {
@@ -70,7 +71,6 @@
 			showPairs = false;
 		});
 	});
-
 
 	// ---- SQL console ----
 	const query = new TaskRun('manager_query');
@@ -107,7 +107,10 @@
 	const sqlRows = $derived(
 		(sqlResult?.rows ?? []).map((r) =>
 			Object.fromEntries(
-				Object.entries(r).map(([k, v]) => [k, v !== null && typeof v === 'object' ? JSON.stringify(v) : v])
+				Object.entries(r).map(([k, v]) => [
+					k,
+					v !== null && typeof v === 'object' ? JSON.stringify(v) : v
+				])
 			)
 		)
 	);
@@ -149,13 +152,20 @@
 	<div class="page-head">
 		<div>
 			<h1>{log}</h1>
-			<p>Namespace <b>{ns}</b>{#if !known} · <span class="warn">not in the list of indexed logs</span>{/if}</p>
+			<p>
+				Namespace <b>{ns}</b>{#if !known}
+					· <span class="warn">not in the list of indexed logs</span>{/if}
+			</p>
 		</div>
 		<div class="head-actions">
 			{#if isCurrent}
-				<span class="current"><ion-icon icon={checkmarkOutline} aria-hidden="true"></ion-icon> Current log</span>
+				<span class="current">
+					<ion-icon icon={checkmarkOutline} aria-hidden="true"></ion-icon> Current log
+				</span>
 			{:else}
-				<ion-button fill="outline" onclick={() => logContext.select(ns, log)}>Work on this log</ion-button>
+				<ion-button fill="outline" onclick={() => logContext.select(ns, log)}>
+					Work on this log
+				</ion-button>
 			{/if}
 			<ion-button fill="outline" href="/querying" onclick={() => logContext.select(ns, log)}>
 				<ion-icon slot="start" icon={searchOutline}></ion-icon>Query
@@ -163,7 +173,12 @@
 			<ion-button fill="outline" href="/mining" onclick={() => logContext.select(ns, log)}>
 				<ion-icon slot="start" icon={gitNetworkOutline}></ion-icon>Mine
 			</ion-button>
-			<ion-button color="danger" fill="outline" disabled={deleting} onclick={() => void deleteLog()}>
+			<ion-button
+				color="danger"
+				fill="outline"
+				disabled={deleting}
+				onclick={() => void deleteLog()}
+			>
 				<ion-icon slot="start" icon={trashOutline}></ion-icon>Delete log
 			</ion-button>
 		</div>
@@ -199,7 +214,10 @@
 						disabled={meta?.loading}
 						onclick={() => void metadata.load(ns, log, { pairs: showPairs })}
 					>
-						{#if meta?.loading}<ion-spinner name="crescent"></ion-spinner>{:else}<ion-icon slot="icon-only" icon={refreshOutline}></ion-icon>{/if}
+						{#if meta?.loading}<ion-spinner name="crescent"></ion-spinner>{:else}<ion-icon
+								slot="icon-only"
+								icon={refreshOutline}
+							></ion-icon>{/if}
 					</ion-button>
 				</div>
 				<dl class="kv">
@@ -219,7 +237,9 @@
 				</div>
 				<h3>Indexed pairs</h3>
 				{#if !showPairs}
-					<ion-button size="small" fill="outline" onclick={loadPairs}>Show the activity pairs</ion-button>
+					<ion-button size="small" fill="outline" onclick={loadPairs}>
+						Show the activity pairs
+					</ion-button>
 				{:else if meta?.loading && !meta.withPairs}
 					<p class="faint">Loading…</p>
 				{:else if data?.indexed_pairs}
@@ -255,8 +275,7 @@
 				spellcheck="false"
 				aria-label="SQL"
 				bind:value={sql}
-				onkeydown={onKey}
-			></textarea>
+				onkeydown={onKey}></textarea>
 			<div class="sql-actions">
 				<ion-button onclick={() => void runSql()} disabled={query.busy}>
 					<ion-icon slot="start" icon={playOutline}></ion-icon>Run
@@ -277,7 +296,8 @@
 			<RunStatus run={query} label="Query" />
 			{#if sqlResult}
 				<p class="faint count">
-					{formatNumber(sqlResult.row_count)} {sqlResult.row_count === 1 ? 'row' : 'rows'}
+					{formatNumber(sqlResult.row_count)}
+					{sqlResult.row_count === 1 ? 'row' : 'rows'}
 				</p>
 				{#if sqlRows.length}
 					<DataTable rows={sqlRows} columns={sqlResult.columns} pageSize={25} />
