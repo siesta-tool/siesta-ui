@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { arrowDown, arrowUp, chevronBack, chevronForward } from 'ionicons/icons';
+	import { formatNumber, formatValue } from '#lib/util/format.js';
 	import { toText } from '#lib/util/text.js';
 
 	let {
@@ -86,10 +87,7 @@
 	function show(v: unknown): string {
 		if (v === null || v === undefined) return '';
 		if (typeof v === 'string' && DECIMAL.test(v.trim())) v = Number(v);
-		if (typeof v === 'number')
-			return Number.isInteger(v)
-				? v.toLocaleString()
-				: v.toLocaleString(undefined, { maximumFractionDigits: 4 });
+		if (typeof v === 'number') return formatValue(v);
 		return toText(v);
 	}
 </script>
@@ -125,7 +123,9 @@
 {#if sorted.length > pageSize}
 	<div class="pager">
 		<span class="faint">
-			{pageIndex * pageSize + 1}–{Math.min(sorted.length, (pageIndex + 1) * pageSize)} of {sorted.length.toLocaleString()}
+			{pageIndex * pageSize + 1}–{Math.min(sorted.length, (pageIndex + 1) * pageSize)} of {formatNumber(
+				sorted.length
+			)}
 		</span>
 		<ion-button
 			size="small"

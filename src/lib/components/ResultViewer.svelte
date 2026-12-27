@@ -2,7 +2,7 @@
 	import { codeDownloadOutline, documentOutline, downloadOutline } from 'ionicons/icons';
 	import { downloadBlob, mediaKind, type TaskResult } from '#lib/api/results.js';
 	import { parseCsv } from '#lib/util/csv.js';
-	import { formatDuration } from '#lib/util/format.js';
+	import { formatDuration, formatNumber } from '#lib/util/format.js';
 	import { toText } from '#lib/util/text.js';
 	import DataTable from './DataTable.svelte';
 
@@ -138,7 +138,7 @@
 		<iframe src={url} title={filename} sandbox="allow-scripts"></iframe>
 	{:else if csv}
 		{#if csv.truncated}<p class="faint">
-				Showing the first {csv.rows.length.toLocaleString()} rows. Download the file for all of them.
+				Showing the first {formatNumber(csv.rows.length)} rows. Download the file for all of them.
 			</p>{/if}
 		<DataTable rows={csv.rows} columns={csv.columns} />
 	{:else if kind === 'text' && text !== null}

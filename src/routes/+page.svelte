@@ -30,6 +30,7 @@
 		formatDateTime,
 		formatDuration,
 		formatNumber,
+		formatTime,
 		relativeTime,
 		secondsBetween
 	} from '#lib/util/format.js';
@@ -80,9 +81,6 @@
 		'interrupted'
 	];
 
-	const hourLabel = (d: Date) =>
-		d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
-
 	function activityOption(c: VizColors) {
 		const series = [
 			{ key: 'completed', name: 'Completed', color: c.good },
@@ -110,7 +108,7 @@
 			},
 			xAxis: {
 				type: 'category',
-				data: hourly.map((b) => hourLabel(b.start)),
+				data: hourly.map((b) => formatTime(b.start)),
 				axisLine: { lineStyle: { color: c.axis } },
 				axisTick: { show: false },
 				axisLabel: { color: c.ink2, interval: 3 }
@@ -348,7 +346,7 @@
 								.filter((b) => b.completed + b.stopped + b.failed > 0)
 								.reverse() as b (b.start.getTime())}
 								<tr>
-									<td>{hourLabel(b.start)}</td><td class="num">{b.completed}</td><td class="num">
+									<td>{formatTime(b.start)}</td><td class="num">{b.completed}</td><td class="num">
 										{b.stopped}
 									</td><td class="num">{b.failed}</td>
 								</tr>

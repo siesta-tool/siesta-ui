@@ -33,7 +33,13 @@ export function secondsBetween(
 	return ((b ? b.getTime() : now) - a.getTime()) / 1000;
 }
 
-const rtf = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto', style: 'short' });
+/**
+ * The UI is in English, so dates and numbers are too, whatever the browser's language: a
+ * Greek-language browser would otherwise show Greek month names next to English labels.
+ */
+export const LOCALE = 'en-US';
+
+const rtf = new Intl.RelativeTimeFormat(LOCALE, { numeric: 'auto', style: 'short' });
 
 /** "just now", "5 min. ago", "3 hr. ago", or a date for older times. */
 export function relativeTime(value: string | number | null | undefined, now = Date.now()): string {
@@ -49,15 +55,20 @@ export function relativeTime(value: string | number | null | undefined, now = Da
 	return formatDateTime(d);
 }
 
-const dtf = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+const dtf = new Intl.DateTimeFormat(LOCALE, { dateStyle: 'medium', timeStyle: 'short' });
+const hm = new Intl.DateTimeFormat(LOCALE, { hour: '2-digit', minute: '2-digit' });
 
 export function formatDateTime(value: Date | string | number | null | undefined): string {
 	const d = value instanceof Date ? value : parseTime(value);
 	return d ? dtf.format(d) : '–';
 }
 
-const nf = new Intl.NumberFormat();
-const compact = new Intl.NumberFormat(undefined, { notation: 'compact', maximumFractionDigits: 1 });
+/** Time of day only, e.g. "07:00 PM". */
+export const formatTime = (d: Date): string => hm.format(d);
+
+const nf = new Intl.NumberFormat(LOCALE);
+const decimal = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 4 });
+const compact = new Intl.NumberFormat(LOCALE, { notation: 'compact', maximumFractionDigits: 1 });
 
 export function formatNumber(
 	n: number | null | undefined,
@@ -66,6 +77,10 @@ export function formatNumber(
 	if (n === null || n === undefined || !Number.isFinite(n)) return '–';
 	return opts.compact && Math.abs(n) >= 10_000 ? compact.format(n) : nf.format(n);
 }
+
+/** A number as read in a table: integers whole, other numbers to at most 4 decimals. */
+export const formatValue = (n: number): string =>
+	Number.isInteger(n) ? nf.format(n) : decimal.format(n);
 
 export function formatPercent(fraction: number | null | undefined, digits = 1): string {
 	if (fraction === null || fraction === undefined || !Number.isFinite(fraction)) return '–';

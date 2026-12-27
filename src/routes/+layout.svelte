@@ -1,6 +1,5 @@
 <script lang="ts">
 	import '../app.css';
-	import favicon from '#lib/assets/favicon.svg';
 	import AppShell from '#lib/components/AppShell.svelte';
 	import { setupIonic } from '#lib/ionic.js';
 	import { backend } from '#lib/stores/backend.svelte.js';
@@ -19,10 +18,6 @@
 	tasks.start();
 	void logContext.refresh();
 </script>
-
-<svelte:head>
-	<link rel="icon" href={favicon} />
-</svelte:head>
 
 <AppShell>
 	{@render children()}
