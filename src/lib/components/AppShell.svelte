@@ -7,6 +7,7 @@
 		cloudOfflineOutline,
 		contrastOutline,
 		moonOutline,
+		openOutline,
 		pulseOutline,
 		sunnyOutline,
 		warningOutline
@@ -55,9 +56,15 @@
 							class={['nav-item', { active: current?.href === item.href }]}
 							href={item.href}
 							aria-current={current?.href === item.href ? 'page' : undefined}
+							target={item.external ? '_blank' : undefined}
+							rel={item.external ? 'noopener noreferrer' : undefined}
 						>
 							<ion-icon icon={item.icon} aria-hidden="true"></ion-icon>
 							<span>{item.label}</span>
+							{#if item.external}
+								<ion-icon class="external" icon={openOutline} aria-label="opens in a new tab"
+								></ion-icon>
+							{/if}
 							{#if item.href === '/tasks' && tasks.active.length}
 								<span class="count">{tasks.active.length}</span>
 							{/if}
@@ -218,6 +225,11 @@
 	.nav-item.active {
 		background: rgba(var(--ion-color-primary-rgb), 0.11);
 		color: var(--ion-color-primary);
+	}
+	.nav-item ion-icon.external {
+		margin-left: auto;
+		font-size: 14px;
+		opacity: 0.6;
 	}
 	.count {
 		margin-left: auto;

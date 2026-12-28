@@ -1,5 +1,6 @@
 import {
 	analyticsOutline,
+	bookOutline,
 	cloudUploadOutline,
 	gitBranchOutline,
 	gitNetworkOutline,
@@ -16,7 +17,12 @@ export interface NavItem {
 	label: string;
 	icon: string;
 	description: string;
+	/** Opens another site, in a new tab. */
+	external?: boolean;
 }
+
+/** Siesta's documentation; /docs redirects there too. */
+export const DOCS_URL = 'https://siesta-tool.github.io/';
 
 export const NAV: { group: string; items: NavItem[] }[] = [
 	{
@@ -98,12 +104,24 @@ export const NAV: { group: string; items: NavItem[] }[] = [
 				description: 'Status and configuration'
 			}
 		]
+	},
+	{
+		group: 'Help',
+		items: [
+			{
+				href: DOCS_URL,
+				label: 'Docs',
+				icon: bookOutline,
+				description: "Siesta's documentation",
+				external: true
+			}
+		]
 	}
 ];
 
 /** The nav item a path belongs to. */
 export function navItemFor(pathname: string): NavItem | undefined {
-	const items = NAV.flatMap((g) => g.items);
+	const items = NAV.flatMap((g) => g.items).filter((i) => !i.external);
 	return items.find((i) =>
 		i.href === '/' ? pathname === '/' : pathname === i.href || pathname.startsWith(`${i.href}/`)
 	);
