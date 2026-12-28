@@ -237,7 +237,7 @@
 		</div>
 	{/if}
 
-	<div class="grid cols-4">
+	<div class="grid tiles">
 		<StatTile
 			label="Backend"
 			icon={serverOutline}
@@ -305,59 +305,57 @@
 		</StatTile>
 	</div>
 
-	<div class="grid cols-2 section">
-		<div class="card">
-			<div class="card-head">
-				<h2>Live tasks</h2>
-				<a class="sub" href="/tasks">All tasks</a>
-			</div>
-			{#if tasks.active.length}
-				<div class="table-wrap">
-					<table class="data">
-						<thead>
-							<tr>
-								<th>Operation</th><th>Log</th><th>State</th><th class="num">Elapsed</th><th></th>
-							</tr>
-						</thead>
-						<tbody>
-							{#each tasks.active as t (t.pid)}
-								<tr>
-									<td>
-										<a href="/tasks/{encodeURIComponent(t.pid)}">{endpointLabel(t.endpoint)}</a>
-									</td>
-									<td>{taskLog(t.params) ?? '–'}</td>
-									<td><StateBadge state={t.state} cancelRequested={t.cancel_requested} /></td>
-									<td class="num">
-										{formatDuration(
-											secondsBetween(t.started_at ?? t.submitted_at, null, clock.now)
-										)}
-									</td>
-									<td class="num">
-										{#if !t.cancel_requested}
-											<ion-button
-												size="small"
-												fill="clear"
-												color="danger"
-												aria-label="Cancel"
-												onclick={() => tasks.cancel(t.pid)}
-											>
-												<ion-icon slot="icon-only" icon={stopCircleOutline}></ion-icon>
-											</ion-button>
-										{/if}
-									</td>
-								</tr>
-							{/each}
-						</tbody>
-					</table>
-				</div>
-			{:else}
-				<div class="empty">
-					<ion-icon icon={pulseOutline} class="empty-icon"></ion-icon>
-					<div>Nothing is running.</div>
-				</div>
-			{/if}
+	<div class="card live section">
+		<div class="card-head">
+			<h2>Live tasks</h2>
+			<a class="sub" href="/tasks">All tasks</a>
 		</div>
+		{#if tasks.active.length}
+			<div class="table-wrap">
+				<table class="data">
+					<thead>
+						<tr>
+							<th>Operation</th><th>Log</th><th>State</th><th class="num">Elapsed</th><th></th>
+						</tr>
+					</thead>
+					<tbody>
+						{#each tasks.active as t (t.pid)}
+							<tr>
+								<td>
+									<a href="/tasks/{encodeURIComponent(t.pid)}">{endpointLabel(t.endpoint)}</a>
+								</td>
+								<td>{taskLog(t.params) ?? '–'}</td>
+								<td><StateBadge state={t.state} cancelRequested={t.cancel_requested} /></td>
+								<td class="num">
+									{formatDuration(secondsBetween(t.started_at ?? t.submitted_at, null, clock.now))}
+								</td>
+								<td class="num">
+									{#if !t.cancel_requested}
+										<ion-button
+											size="small"
+											fill="clear"
+											color="danger"
+											aria-label="Cancel"
+											onclick={() => tasks.cancel(t.pid)}
+										>
+											<ion-icon slot="icon-only" icon={stopCircleOutline}></ion-icon>
+										</ion-button>
+									{/if}
+								</td>
+							</tr>
+						{/each}
+					</tbody>
+				</table>
+			</div>
+		{:else}
+			<div class="empty">
+				<ion-icon icon={pulseOutline} class="empty-icon"></ion-icon>
+				<div>Nothing is running.</div>
+			</div>
+		{/if}
+	</div>
 
+	<div class="grid cols-2 section">
 		<div class="card">
 			<div class="card-head">
 				<h2>Task activity <span class="sub">· finished per hour, last 24 h</span></h2>
@@ -541,6 +539,20 @@
 	.section {
 		margin-top: 16px;
 	}
+	/* The four status tiles: one row on wide screens, two by two, then one column. */
+	.grid.tiles {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+	}
+	@media (max-width: 1199px) {
+		.grid.tiles {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+	@media (max-width: 599px) {
+		.grid.tiles {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
 	.grid.cols-3 {
 		grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
 	}
@@ -565,6 +577,18 @@
 	}
 	.card-head h2 .sub {
 		font-weight: 500;
+	}
+	/* A whole row: when nothing runs, one compact line rather than a tall box. */
+	.live .empty {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 10px;
+		padding: 10px 12px 4px;
+	}
+	.live .empty .empty-icon {
+		margin-bottom: 0;
+		font-size: 22px;
 	}
 	.empty-icon {
 		font-size: 28px;
