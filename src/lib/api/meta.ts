@@ -3,7 +3,7 @@
 import type { components } from './schema';
 
 /** Version of the API contract this UI was built against. */
-export const API_VERSION = '1.0.0';
+export const API_VERSION = '1.2.0';
 
 /** Operations that run as tasks (they accept `Prefer: respond-async`), with the media types of their result. */
 export const TASK_OPERATIONS = {
@@ -19,6 +19,8 @@ export const TASK_OPERATIONS = {
 	analyser_rare_rules: { method: 'POST', path: '/analyser/rare_rules', media: ['application/json'] },
 	analyser_targeted_rules: { method: 'POST', path: '/analyser/targeted_rules', media: ['application/json'] },
 	analyser_temporal_deviations: { method: 'POST', path: '/analyser/temporal_deviations', media: ['application/json', 'text/csv'] },
+	generation_download: { method: 'GET', path: '/generation/download', media: ['application/json', 'text/csv', 'application/xml', 'application/octet-stream'] },
+	generation_run: { method: 'POST', path: '/generation/run', media: ['application/json'] },
 	indexing_delete_batch: { method: 'DELETE', path: '/indexing/delete_batch', media: ['application/json'] },
 	indexing_run: { method: 'POST', path: '/indexing/run', media: ['application/json'] },
 	indexing_upload: { method: 'POST', path: '/indexing/upload', media: ['application/json'] },
@@ -27,6 +29,7 @@ export const TASK_OPERATIONS = {
 	manager_log_metadata: { method: 'GET', path: '/manager/log_metadata', media: ['application/json'] },
 	manager_query: { method: 'POST', path: '/manager/query', media: ['application/json'] },
 	mining_run: { method: 'POST', path: '/mining/run', media: ['application/json'] },
+	pipelines_run: { method: 'POST', path: '/pipelines/run', media: ['application/json'] },
 	querying_detection: { method: 'POST', path: '/querying/detection', media: ['application/json'] },
 	querying_exploration: { method: 'POST', path: '/querying/exploration', media: ['application/json'] },
 	querying_statistics: { method: 'POST', path: '/querying/statistics', media: ['application/json'] },
@@ -48,6 +51,8 @@ export interface TaskSuccess {
 	analyser_rare_rules: components['schemas']['RowsResponse'];
 	analyser_targeted_rules: components['schemas']['RowsResponse'];
 	analyser_temporal_deviations: components['schemas']['RowsResponse'];
+	generation_download: never;
+	generation_run: components['schemas']['GenerationResponse'];
 	indexing_delete_batch: components['schemas']['Message'];
 	indexing_run: components['schemas']['IndexRunResponse'];
 	indexing_upload: components['schemas']['UploadResponse'];
@@ -56,6 +61,7 @@ export interface TaskSuccess {
 	manager_log_metadata: components['schemas']['LogMetadataResponse'];
 	manager_query: components['schemas']['AdHocQueryResponse'];
 	mining_run: components['schemas']['MiningResponse'];
+	pipelines_run: components['schemas']['PipelineRunResponse'];
 	querying_detection: components['schemas']['DetectionResponse'];
 	querying_exploration: components['schemas']['ExplorationResponse'];
 	querying_statistics: components['schemas']['StatisticsResponse'];

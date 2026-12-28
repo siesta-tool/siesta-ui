@@ -3,11 +3,12 @@
 	import {
 		arrowBack,
 		copyOutline,
+		gitBranchOutline,
 		refreshOutline,
 		repeatOutline,
 		stopCircleOutline
 	} from 'ionicons/icons';
-	import { rerunHref } from '#lib/features/prefill.js';
+	import { pipelineRunHref, rerunHref } from '#lib/features/prefill.js';
 	import {
 		api,
 		isApiError,
@@ -89,6 +90,9 @@
 
 	const ep = $derived(record ? parseEndpoint(record.endpoint) : null);
 	const rerun = $derived(record && !ep?.cli ? rerunHref(record.endpoint, pid) : null);
+	const pipelineRun = $derived(
+		record ? pipelineRunHref(record.endpoint, pid, record.params) : null
+	);
 	const paramEntries = $derived(Object.entries(flatParams(record?.params)));
 	const resultName = $derived(
 		record
@@ -123,6 +127,11 @@
 				{#if isActive(record) && !record.cancel_requested}
 					<ion-button color="danger" fill="outline" onclick={cancel}>
 						<ion-icon slot="start" icon={stopCircleOutline}></ion-icon>Cancel task
+					</ion-button>
+				{/if}
+				{#if pipelineRun}
+					<ion-button fill="outline" href={pipelineRun}>
+						<ion-icon slot="start" icon={gitBranchOutline}></ion-icon>Show on the pipeline
 					</ion-button>
 				{/if}
 				{#if rerun}

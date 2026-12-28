@@ -22,8 +22,14 @@ const LABELS: Record<string, string> = {
 	'/manager/log_metadata': 'Log metadata',
 	'/manager/query': 'SQL query',
 	'/manager/delete_log': 'Delete log',
-	'/manager/delete_namespace': 'Delete namespace'
+	'/manager/delete_namespace': 'Delete namespace',
+	'/generation/run': 'Log generation',
+	'/generation/download': 'Download generated log',
+	'/pipelines/run': 'Pipeline run'
 };
+
+/** Runs that the pipelines' watchdog starts are recorded as "WATCHDOG <pipeline id>". */
+const WATCHDOG = 'WATCHDOG';
 
 /** Split a task's endpoint ("POST /mining/run", "CLI miner") into its parts. */
 export function parseEndpoint(endpoint: string): { method: string; path: string; cli: boolean } {
@@ -31,15 +37,23 @@ export function parseEndpoint(endpoint: string): { method: string; path: string;
 	return { method, path: rest.join(' '), cli: method === 'CLI' };
 }
 
+/** The pipeline a watchdog run belongs to, or null for other endpoints. */
+export function watchdogPipeline(endpoint: string): string | null {
+	const { method, path } = parseEndpoint(endpoint);
+	return method === WATCHDOG && path ? path : null;
+}
+
 /** "Constraint mining", or "miner (CLI)", or the path for an unknown endpoint. */
 export function endpointLabel(endpoint: string): string {
 	const { path, cli } = parseEndpoint(endpoint);
 	if (cli) return `${path} (CLI)`;
+	if (watchdogPipeline(endpoint)) return 'Pipeline run (triggered)';
 	return LABELS[path] ?? path;
 }
 
 /** The API group of an endpoint: "mining", "analyser", ... */
 export function endpointGroup(endpoint: string): string {
 	const { path, cli } = parseEndpoint(endpoint);
+	if (watchdogPipeline(endpoint)) return 'pipelines';
 	return cli ? 'cli' : (path.split('/')[1] ?? '');
 }

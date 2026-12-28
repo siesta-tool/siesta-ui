@@ -1,0 +1,806 @@
+{
+	"operators": [
+		{
+			"id": "source.log",
+			"category": "source",
+			"title": "Log",
+			"description": "An indexed log. Connect its `log` output to the methods that",
+			"inputs": [],
+			"outputs": [
+				{
+					"name": "log",
+					"types": ["log"],
+					"required": true,
+					"multiple": false,
+					"columns": [],
+					"description": ""
+				}
+			],
+			"params_schema": {},
+			"bindable": {}
+		},
+		{
+			"id": "query.detection",
+			"category": "query",
+			"title": "Pattern detection",
+			"description": "The traces that match a SeQL pattern, with the matched posit",
+			"inputs": [
+				{
+					"name": "log",
+					"types": ["log"],
+					"required": true,
+					"multiple": false,
+					"columns": [],
+					"description": "The stored log to analyse"
+				}
+			],
+			"outputs": [
+				{
+					"name": "traces",
+					"types": ["traces"],
+					"required": true,
+					"multiple": false,
+					"columns": [],
+					"description": ""
+				},
+				{
+					"name": "table",
+					"types": ["table"],
+					"required": true,
+					"multiple": false,
+					"columns": ["trace_id", "support", "positions"],
+					"description": ""
+				},
+				{
+					"name": "json",
+					"types": ["json"],
+					"required": true,
+					"multiple": false,
+					"columns": [],
+					"description": "total, support, time"
+				}
+			],
+			"params_schema": {},
+			"bindable": {
+				"query.pattern": ["format", "value"],
+				"support_threshold": ["value"]
+			}
+		},
+		{
+			"id": "query.exploration",
+			"category": "query",
+			"title": "Pattern exploration",
+			"description": "The most likely activities that continue a pattern, ranked b",
+			"inputs": [
+				{
+					"name": "log",
+					"types": ["log"],
+					"required": true,
+					"multiple": false,
+					"columns": [],
+					"description": "The stored log to analyse"
+				}
+			],
+			"outputs": [
+				{
+					"name": "table",
+					"types": ["table"],
+					"required": true,
+					"multiple": false,
+					"columns": ["next_activity", "support"],
+					"description": ""
+				}
+			],
+			"params_schema": {},
+			"bindable": {
+				"query.pattern": ["format", "value"],
+				"support_threshold": ["value"]
+			}
+		},
+		{
+			"id": "query.statistics",
+			"category": "query",
+			"title": "Pattern statistics",
+			"description": "The stored completions and durations of the consecutive acti",
+			"inputs": [
+				{
+					"name": "log",
+					"types": ["log"],
+					"required": true,
+					"multiple": false,
+					"columns": [],
+					"description": "The stored log to analyse"
+				}
+			],
+			"outputs": [
+				{
+					"name": "table",
+					"types": ["table"],
+					"required": true,
+					"multiple": false,
+					"columns": [
+						"source",
+						"target",
+						"total_duration",
+						"total_completions",
+						"min_duration",
+						"max_duration",
+						"sum_squared_duration"
+					],
+					"description": ""
+				}
+			],
+			"params_schema": {},
+			"bindable": {
+				"query.pattern": ["format", "value"],
+				"support_threshold": ["value"]
+			}
+		},
+		{
+			"id": "mining.run",
+			"category": "mining",
+			"title": "Constraint mining",
+			"description": "Incremental Declare mining, as `/mining/run`: only the trace",
+			"inputs": [
+				{
+					"name": "log",
+					"types": ["log"],
+					"required": true,
+					"multiple": false,
+					"columns": [],
+					"description": "The stored log to analyse"
+				}
+			],
+			"outputs": [
+				{
+					"name": "constraints",
+					"types": ["constraints"],
+					"required": true,
+					"multiple": false,
+					"columns": [],
+					"description": "The stored constraints of the log, up to date"
+				},
+				{
+					"name": "table",
+					"types": ["table"],
+					"required": true,
+					"multiple": false,
+					"columns": [
+						"category",
+						"template",
+						"source",
+						"target",
+						"occurrences",
+						"support",
+						"confidence",
+						"interest",
+						"trace_ids"
+					],
+					"description": ""
+				}
+			],
+			"params_schema": {},
+			"bindable": {
+				"support_threshold": ["value"],
+				"confidence_threshold": ["value"],
+				"interest_threshold": ["value"]
+			}
+		},
+		{
+			"id": "analyser.attribute_deviations",
+			"category": "analyser",
+			"title": "Attribute deviations",
+			"description": "Detect anomalous attribute values in an indexed event log us",
+			"inputs": [
+				{
+					"name": "log",
+					"types": ["log"],
+					"required": true,
+					"multiple": false,
+					"columns": [],
+					"description": "The stored log to analyse"
+				},
+				{
+					"name": "constraints",
+					"types": ["constraints"],
+					"required": false,
+					"multiple": false,
+					"columns": [],
+					"description": "Constraints of a `mining.run` node on the same log, reused instead of mining the whole log again"
+				}
+			],
+			"outputs": [
+				{
+					"name": "table",
+					"types": ["table"],
+					"required": true,
+					"multiple": false,
+					"columns": [],
+					"description": ""
+				},
+				{
+					"name": "json",
+					"types": ["json"],
+					"required": true,
+					"multiple": false,
+					"columns": [],
+					"description": "log_name, total_deviations, deviations"
+				}
+			],
+			"params_schema": {},
+			"bindable": {
+				"support_threshold": ["value"],
+				"excluded_attributes": ["list"],
+				"min_timestamp": ["value", "format"],
+				"zscore_threshold": ["value"],
+				"surprise_threshold": ["value"]
+			}
+		},
+		{
+			"id": "analyser.bottlenecks",
+			"category": "analyser",
+			"title": "Bottlenecks",
+			"description": "Surface activity-pair \"regions\" that are both common among t",
+			"inputs": [
+				{
+					"name": "log",
+					"types": ["log"],
+					"required": true,
+					"multiple": false,
+					"columns": [],
+					"description": "The stored log to analyse"
+				}
+			],
+			"outputs": [
+				{
+					"name": "table",
+					"types": ["table"],
+					"required": true,
+					"multiple": false,
+					"columns": [
+						"source",
+						"target",
+						"avg_duration_sec",
+						"median_duration_sec",
+						"min_duration_sec",
+						"max_duration_sec",
+						"occurrence_count",
+						"support",
+						"zscore",
+						"impact_score",
+						"flagged",
+						"bottleneck_cutoff_sec",
+						"is_bottleneck"
+					],
+					"description": ""
+				}
+			],
+			"params_schema": {},
+			"bindable": {
+				"support_threshold": ["value"],
+				"grouping_value": ["list", "value"],
+				"min_timestamp": ["value", "format"],
+				"top_k": ["value"],
+				"zscore_threshold": ["value"]
+			}
+		},
+		{
+			"id": "analyser.bpmn",
+			"category": "analyser",
+			"title": "BPMN model",
+			"description": "Discover a BPMN process model via pm4py's Inductive Miner, f",
+			"inputs": [
+				{
+					"name": "log",
+					"types": ["log"],
+					"required": true,
+					"multiple": false,
+					"columns": [],
+					"description": "The stored log to analyse"
+				}
+			],
+			"outputs": [
+				{
+					"name": "model",
+					"types": ["model"],
+					"required": true,
+					"multiple": false,
+					"columns": [],
+					"description": ""
+				}
+			],
+			"params_schema": {},
+			"bindable": {
+				"noise_threshold": ["value"],
+				"min_timestamp": ["value", "format"]
+			}
+		},
+		{
+			"id": "analyser.dfg_model",
+			"category": "analyser",
+			"title": "DFG model",
+			"description": "Discover a Directly-Follows Graph model from an indexed even",
+			"inputs": [
+				{
+					"name": "log",
+					"types": ["log"],
+					"required": true,
+					"multiple": false,
+					"columns": [],
+					"description": "The stored log to analyse"
+				}
+			],
+			"outputs": [
+				{
+					"name": "model",
+					"types": ["model"],
+					"required": true,
+					"multiple": false,
+					"columns": [],
+					"description": ""
+				}
+			],
+			"params_schema": {},
+			"bindable": {
+				"noise_threshold": ["value"],
+				"min_timestamp": ["value", "format"]
+			}
+		},
+		{
+			"id": "analyser.directly_follows",
+			"category": "analyser",
+			"title": "Directly-follows pairs",
+			"description": "Find directly-following activity pairs in an indexed event l",
+			"inputs": [
+				{
+					"name": "log",
+					"types": ["log"],
+					"required": true,
+					"multiple": false,
+					"columns": [],
+					"description": "The stored log to analyse"
+				}
+			],
+			"outputs": [
+				{
+					"name": "table",
+					"types": ["table"],
+					"required": true,
+					"multiple": false,
+					"columns": [
+						"source",
+						"target",
+						"support",
+						"avg_duration_sec",
+						"min_duration_sec",
+						"max_duration_sec",
+						"trace_ids"
+					],
+					"description": ""
+				}
+			],
+			"params_schema": {},
+			"bindable": {
+				"support_threshold": ["value"],
+				"min_timestamp": ["value", "format"]
+			}
+		},
+		{
+			"id": "analyser.durations",
+			"category": "analyser",
+			"title": "Durations",
+			"description": "Compute duration statistics for activities or groups in an i",
+			"inputs": [
+				{
+					"name": "log",
+					"types": ["log"],
+					"required": true,
+					"multiple": false,
+					"columns": [],
+					"description": "The stored log to analyse"
+				}
+			],
+			"outputs": [
+				{
+					"name": "table",
+					"types": ["table"],
+					"required": true,
+					"multiple": false,
+					"columns": [],
+					"description": ""
+				}
+			],
+			"params_schema": {},
+			"bindable": {
+				"grouping_value": ["list", "value"],
+				"min_timestamp": ["value", "format"]
+			}
+		},
+		{
+			"id": "analyser.loop_detection",
+			"category": "analyser",
+			"title": "Loop detection",
+			"description": "Detect self-loops, non-self-loops and repeated patterns in a",
+			"inputs": [
+				{
+					"name": "log",
+					"types": ["log"],
+					"required": true,
+					"multiple": false,
+					"columns": [],
+					"description": "The stored log to analyse"
+				}
+			],
+			"outputs": [
+				{
+					"name": "self_loops",
+					"types": ["table"],
+					"required": true,
+					"multiple": false,
+					"columns": [],
+					"description": ""
+				},
+				{
+					"name": "non_self_loops",
+					"types": ["table"],
+					"required": true,
+					"multiple": false,
+					"columns": [],
+					"description": ""
+				},
+				{
+					"name": "repeated_patterns",
+					"types": ["table"],
+					"required": true,
+					"multiple": false,
+					"columns": [],
+					"description": ""
+				},
+				{
+					"name": "json",
+					"types": ["json"],
+					"required": true,
+					"multiple": false,
+					"columns": [],
+					"description": "total_groups and grouping_key"
+				}
+			],
+			"params_schema": {},
+			"bindable": {
+				"support_threshold": ["value"],
+				"grouping_value": ["list", "value"],
+				"min_timestamp": ["value", "format"],
+				"top_k": ["value"]
+			}
+		},
+		{
+			"id": "analyser.ngrams",
+			"category": "analyser",
+			"title": "N-gram comparison",
+			"description": "Compare n-gram frequency distributions between two trace gro",
+			"inputs": [
+				{
+					"name": "log",
+					"types": ["log"],
+					"required": true,
+					"multiple": false,
+					"columns": [],
+					"description": "The stored log to analyse"
+				}
+			],
+			"outputs": [
+				{
+					"name": "table",
+					"types": ["table"],
+					"required": true,
+					"multiple": false,
+					"columns": [],
+					"description": ""
+				}
+			],
+			"params_schema": {},
+			"bindable": {
+				"support_threshold": ["value"],
+				"separating_groups": ["list", "trace_group"]
+			}
+		},
+		{
+			"id": "analyser.petri_net",
+			"category": "analyser",
+			"title": "Petri net",
+			"description": "Discover a (sound, block-structured) Petri net process model",
+			"inputs": [
+				{
+					"name": "log",
+					"types": ["log"],
+					"required": true,
+					"multiple": false,
+					"columns": [],
+					"description": "The stored log to analyse"
+				}
+			],
+			"outputs": [
+				{
+					"name": "model",
+					"types": ["model"],
+					"required": true,
+					"multiple": false,
+					"columns": [],
+					"description": ""
+				}
+			],
+			"params_schema": {},
+			"bindable": {
+				"noise_threshold": ["value"],
+				"min_timestamp": ["value", "format"]
+			}
+		},
+		{
+			"id": "analyser.rare_rules",
+			"category": "analyser",
+			"title": "Rare rules",
+			"description": "Discover directly-following rules that are rare overall but ",
+			"inputs": [
+				{
+					"name": "log",
+					"types": ["log"],
+					"required": true,
+					"multiple": false,
+					"columns": [],
+					"description": "The stored log to analyse"
+				},
+				{
+					"name": "constraints",
+					"types": ["constraints"],
+					"required": false,
+					"multiple": false,
+					"columns": [],
+					"description": "Constraints of a `mining.run` node on the same log, reused instead of mining the whole log again"
+				}
+			],
+			"outputs": [
+				{
+					"name": "table",
+					"types": ["table"],
+					"required": true,
+					"multiple": false,
+					"columns": ["source", "target", "template", "trace_ids"],
+					"description": ""
+				}
+			],
+			"params_schema": {},
+			"bindable": {
+				"support_threshold": ["value"],
+				"separating_groups": ["list", "trace_group"]
+			}
+		},
+		{
+			"id": "analyser.targeted_rules",
+			"category": "analyser",
+			"title": "Targeted rules",
+			"description": "Discover directly-following rules strongly associated with a",
+			"inputs": [
+				{
+					"name": "log",
+					"types": ["log"],
+					"required": true,
+					"multiple": false,
+					"columns": [],
+					"description": "The stored log to analyse"
+				},
+				{
+					"name": "constraints",
+					"types": ["constraints"],
+					"required": false,
+					"multiple": false,
+					"columns": [],
+					"description": "Constraints of a `mining.run` node on the same log, reused instead of mining the whole log again"
+				}
+			],
+			"outputs": [
+				{
+					"name": "table",
+					"types": ["table"],
+					"required": true,
+					"multiple": false,
+					"columns": [],
+					"description": ""
+				}
+			],
+			"params_schema": {},
+			"bindable": {
+				"support_threshold": ["value"],
+				"separating_groups": ["list", "trace_group"]
+			}
+		},
+		{
+			"id": "analyser.temporal_deviations",
+			"category": "analyser",
+			"title": "Temporal deviations",
+			"description": "Discover duration-based discriminating rules between groups ",
+			"inputs": [
+				{
+					"name": "log",
+					"types": ["log"],
+					"required": true,
+					"multiple": false,
+					"columns": [],
+					"description": "The stored log to analyse"
+				}
+			],
+			"outputs": [
+				{
+					"name": "table",
+					"types": ["table"],
+					"required": true,
+					"multiple": false,
+					"columns": [
+						"source",
+						"target",
+						"threshold_sec",
+						"count_1",
+						"count_0",
+						"balance",
+						"confidence_1",
+						"confidence_0",
+						"support_1",
+						"support_0",
+						"support",
+						"direction",
+						"rule"
+					],
+					"description": ""
+				}
+			],
+			"params_schema": {},
+			"bindable": {
+				"activity_pairs": ["pairs"],
+				"separating_groups": ["list", "trace_group"],
+				"min_timestamp": ["value", "format"],
+				"top_k_per_pair": ["value"]
+			}
+		},
+		{
+			"id": "condition.change",
+			"category": "condition",
+			"title": "Change since last run",
+			"description": "Compares the input with the same node's input in the last su",
+			"inputs": [
+				{
+					"name": "input",
+					"types": ["table"],
+					"required": true,
+					"multiple": false,
+					"columns": [],
+					"description": ""
+				}
+			],
+			"outputs": [
+				{
+					"name": "alert",
+					"types": ["alerts"],
+					"required": true,
+					"multiple": false,
+					"columns": [],
+					"description": ""
+				},
+				{
+					"name": "pass",
+					"types": ["passthrough"],
+					"required": true,
+					"multiple": false,
+					"columns": [],
+					"description": ""
+				},
+				{
+					"name": "changes",
+					"types": ["table"],
+					"required": true,
+					"multiple": false,
+					"columns": ["_change"],
+					"description": "Rows mode: the rows that changed"
+				}
+			],
+			"params_schema": {},
+			"bindable": {}
+		},
+		{
+			"id": "condition.threshold",
+			"category": "condition",
+			"title": "Threshold",
+			"description": "Fires when a metric of the input compares with a threshold, ",
+			"inputs": [
+				{
+					"name": "input",
+					"types": ["table", "json", "traces"],
+					"required": true,
+					"multiple": false,
+					"columns": [],
+					"description": ""
+				}
+			],
+			"outputs": [
+				{
+					"name": "alert",
+					"types": ["alerts"],
+					"required": true,
+					"multiple": false,
+					"columns": [],
+					"description": "Produced when an alert is raised"
+				},
+				{
+					"name": "pass",
+					"types": ["passthrough"],
+					"required": true,
+					"multiple": false,
+					"columns": [],
+					"description": "The input, produced only when the condition holds"
+				}
+			],
+			"params_schema": {},
+			"bindable": {}
+		},
+		{
+			"id": "sink.kafka",
+			"category": "sink",
+			"title": "Kafka topic",
+			"description": "Publishes one JSON message per table row and per alert, and ",
+			"inputs": [
+				{
+					"name": "input",
+					"types": ["alerts", "table", "json", "traces"],
+					"required": true,
+					"multiple": true,
+					"columns": [],
+					"description": ""
+				}
+			],
+			"outputs": [],
+			"params_schema": {},
+			"bindable": {}
+		},
+		{
+			"id": "sink.result",
+			"category": "sink",
+			"title": "Run result",
+			"description": "Keeps its inputs as named result files of the run, listed in",
+			"inputs": [
+				{
+					"name": "input",
+					"types": ["table", "json", "traces", "model", "alerts"],
+					"required": true,
+					"multiple": true,
+					"columns": [],
+					"description": ""
+				}
+			],
+			"outputs": [],
+			"params_schema": {},
+			"bindable": {}
+		},
+		{
+			"id": "sink.webhook",
+			"category": "sink",
+			"title": "Webhook",
+			"description": "POSTs its inputs (alerts, tables, JSON) as JSON: `{pipeline,",
+			"inputs": [
+				{
+					"name": "input",
+					"types": ["alerts", "table", "json", "traces"],
+					"required": true,
+					"multiple": true,
+					"columns": [],
+					"description": ""
+				}
+			],
+			"outputs": [],
+			"params_schema": {},
+			"bindable": {}
+		}
+	],
+	"binding_shapes": {
+		"table": ["list", "pairs", "value", "rows", "format"],
+		"traces": ["trace_group", "list", "value"],
+		"json": ["value", "list", "rows", "format"]
+	}
+}

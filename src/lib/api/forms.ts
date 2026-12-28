@@ -1041,6 +1041,282 @@ export const REQUEST_FIELDS: Partial<Record<TaskOperationId, FieldSpec[]>> = {
 			"required": false
 		}
 	],
+	"generation_run": [
+		{
+			"name": "log_name",
+			"kind": "string",
+			"title": "Log Name",
+			"description": "Name of the new log that receives the generated file",
+			"nullable": false,
+			"required": true
+		},
+		{
+			"name": "storage_namespace",
+			"kind": "string",
+			"title": "Storage Namespace",
+			"description": "Storage namespace of the new log",
+			"default": "siesta",
+			"nullable": false,
+			"required": false
+		},
+		{
+			"name": "overwrite",
+			"kind": "boolean",
+			"title": "Overwrite",
+			"description": "Delete the log first if it exists; otherwise an existing log is refused",
+			"default": false,
+			"nullable": false,
+			"required": false
+		},
+		{
+			"name": "output_format",
+			"kind": "enum",
+			"title": "Output Format",
+			"description": "Format of the generated file",
+			"default": "csv",
+			"nullable": false,
+			"required": false,
+			"options": [
+				"csv",
+				"xes",
+				"json"
+			]
+		},
+		{
+			"name": "index",
+			"kind": "boolean",
+			"title": "Index",
+			"description": "Index the generated file at once; otherwise it waits like an uploaded file",
+			"default": false,
+			"nullable": false,
+			"required": false
+		},
+		{
+			"name": "seed",
+			"kind": "integer",
+			"title": "Seed",
+			"description": "Seed of the random generator, for reproducible logs",
+			"nullable": true,
+			"required": false
+		},
+		{
+			"name": "reference",
+			"kind": "json",
+			"title": "reference",
+			"description": "Learn from this log (reference mode)",
+			"nullable": true,
+			"required": false
+		},
+		{
+			"name": "specification",
+			"kind": "json",
+			"title": "specification",
+			"description": "Generate without a reference (specification mode)",
+			"nullable": true,
+			"required": false
+		},
+		{
+			"name": "engine",
+			"kind": "enum",
+			"title": "Engine",
+			"description": "Control-flow model: 'markov' (k-order Markov chain of the reference), 'process_tree' (stochastic process tree, discovered from the reference with the Inductive Miner, or from the specification), 'variants' (resampling of the reference variants). 'auto' is 'markov' with a reference and 'process_tree' without",
+			"default": "auto",
+			"nullable": false,
+			"required": false,
+			"options": [
+				"auto",
+				"markov",
+				"process_tree",
+				"variants"
+			]
+		},
+		{
+			"name": "markov_order",
+			"kind": "integer",
+			"title": "Markov Order",
+			"description": "Number of preceding activities a 'markov' step depends on",
+			"default": 2,
+			"nullable": false,
+			"required": false,
+			"min": 1,
+			"max": 6
+		},
+		{
+			"name": "noise_threshold",
+			"kind": "number",
+			"title": "Noise Threshold",
+			"description": "'process_tree' with a reference: share of infrequent directly-follows paths ignored when discovering",
+			"default": 0,
+			"nullable": false,
+			"required": false,
+			"min": 0
+		},
+		{
+			"name": "num_traces",
+			"kind": "integer",
+			"title": "Num Traces",
+			"description": "Number of traces to generate",
+			"default": 1000,
+			"nullable": false,
+			"required": false,
+			"min": 0,
+			"max": 5000000
+		},
+		{
+			"name": "include_reference",
+			"kind": "boolean",
+			"title": "Include Reference",
+			"description": "Also write the sampled reference traces to the new log",
+			"default": false,
+			"nullable": false,
+			"required": false
+		},
+		{
+			"name": "count_reference",
+			"kind": "boolean",
+			"title": "Count Reference",
+			"description": "With include_reference: `num_traces` counts the reference traces, so fewer new traces are generated",
+			"default": false,
+			"nullable": false,
+			"required": false
+		},
+		{
+			"name": "num_variants",
+			"kind": "integer",
+			"title": "Num Variants",
+			"description": "Exact number of distinct activity sequences among the new traces",
+			"nullable": true,
+			"required": false,
+			"min": 1
+		},
+		{
+			"name": "variant_distribution",
+			"kind": "enum",
+			"title": "Variant Distribution",
+			"description": "With num_variants: frequency of each variant, as produced by the model, uniform, or zipf",
+			"default": "model",
+			"nullable": false,
+			"required": false,
+			"options": [
+				"model",
+				"uniform",
+				"zipf"
+			]
+		},
+		{
+			"name": "variant_skew",
+			"kind": "number",
+			"title": "Variant Skew",
+			"description": "Exponent of the zipf variant distribution",
+			"default": 1,
+			"nullable": false,
+			"required": false
+		},
+		{
+			"name": "num_activities",
+			"kind": "integer",
+			"title": "Num Activities",
+			"description": "Number of distinct activities: with a reference, only its most frequent ones are kept; without, the number of generated activities (default 10)",
+			"nullable": true,
+			"required": false,
+			"min": 1
+		},
+		{
+			"name": "min_trace_length",
+			"kind": "integer",
+			"title": "Min Trace Length",
+			"description": "Shortest trace, in events",
+			"nullable": true,
+			"required": false,
+			"min": 1
+		},
+		{
+			"name": "max_trace_length",
+			"kind": "integer",
+			"title": "Max Trace Length",
+			"description": "Longest trace, in events",
+			"nullable": true,
+			"required": false,
+			"min": 1
+		},
+		{
+			"name": "constraints",
+			"kind": "json",
+			"title": "Constraints",
+			"description": "Declare constraints every new trace satisfies",
+			"nullable": false,
+			"required": false
+		},
+		{
+			"name": "max_attempts",
+			"kind": "integer",
+			"title": "Max Attempts",
+			"description": "Traces drawn per accepted trace before the constraints, lengths or number of variants are reported as unsatisfiable",
+			"default": 100,
+			"nullable": false,
+			"required": false,
+			"min": 1
+		},
+		{
+			"name": "timestamps",
+			"kind": "json",
+			"title": "timestamps",
+			"description": "Timestamps of the generated events",
+			"nullable": false,
+			"required": false
+		},
+		{
+			"name": "attributes",
+			"kind": "json",
+			"title": "Attributes",
+			"description": "Attributes to define, or learnt ones to override",
+			"nullable": false,
+			"required": false
+		},
+		{
+			"name": "keep_attributes",
+			"kind": "string-list",
+			"title": "Keep Attributes",
+			"description": "Reference mode: learnt attributes to keep; all if omitted",
+			"nullable": true,
+			"required": false
+		},
+		{
+			"name": "anonymize",
+			"kind": "boolean",
+			"title": "Anonymize",
+			"description": "Reference mode: replace activity names and categorical attribute values by neutral ones",
+			"default": false,
+			"nullable": false,
+			"required": false
+		},
+		{
+			"name": "trace_id_prefix",
+			"kind": "string",
+			"title": "Trace Id Prefix",
+			"description": "Prefix of the identifiers of the new traces",
+			"default": "syn_",
+			"nullable": false,
+			"required": false
+		},
+		{
+			"name": "evaluate",
+			"kind": "boolean",
+			"title": "Evaluate",
+			"description": "Reference mode: compare the generated log with the reference",
+			"default": true,
+			"nullable": false,
+			"required": false
+		},
+		{
+			"name": "output_path",
+			"kind": "string",
+			"title": "Output Path",
+			"description": "Command line only: also copy the generated file to this prefix",
+			"nullable": true,
+			"required": false
+		}
+	],
 	"indexing_run": [
 		{
 			"name": "log_name",
@@ -1343,6 +1619,22 @@ export const REQUEST_FIELDS: Partial<Record<TaskOperationId, FieldSpec[]>> = {
 			"kind": "string",
 			"title": "Output Path",
 			"description": "Base name of the result CSV, which is stored with the task; directory components are ignored. On the command line, the result is additionally copied to <output_path>_<timestamp>.csv",
+			"nullable": true,
+			"required": false
+		}
+	],
+	"pipelines_run": [
+		{
+			"name": "pipeline_id",
+			"kind": "string",
+			"title": "Pipeline Id",
+			"nullable": true,
+			"required": false
+		},
+		{
+			"name": "spec",
+			"kind": "json",
+			"title": "spec",
 			"nullable": true,
 			"required": false
 		}

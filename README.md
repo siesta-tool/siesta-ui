@@ -1,8 +1,8 @@
 # siesta-ui
 
 The web UI of [Siesta](https://github.com/siesta-tool/siesta), the log-analysis API. It has a monitoring
-dashboard and pages for indexing, querying, mining, analysis, log management, tasks and system
-settings.
+dashboard and pages for indexing, querying, mining, analysis, log generation, pipelines, log
+management, tasks and system settings.
 
 It is a separate image (`balaktsis/siesta-ui`): a Node server that serves the app and proxies
 `/api/*` to the Siesta API. The browser only talks to the UI's origin. The API therefore needs no
@@ -14,16 +14,18 @@ CORS configuration and can stay on an internal network.
 
 ## Status
 
-| Page      | What it does                                                                                                    |
-| --------- | --------------------------------------------------------------------------------------------------------------- |
-| Dashboard | Health, Spark, storage, task slots, live tasks, failures, activity charts, logs                                 |
-| Tasks     | List and detail of every task: parameters, timings, result viewer, cancel, run again with the same parameters   |
-| Indexing  | Upload with a field mapping guessed from the file, files waiting to be indexed, indexing options, Kafka streams |
-| Querying  | Pattern editor with the log's activities and a syntax guide; detection, pair statistics, exploration            |
-| Mining    | Constraint mining with all options; results as a filterable table, a rule graph, or a CSV export                |
-| Analysis  | The 12 analyser endpoints, with forms generated from the contract; tables, images, HTML and model files         |
-| Logs      | Namespaces and logs, a log's contents and tables, an SQL console, deleting logs and namespaces                  |
-| System    | Status, every setting with its source and effect, saving changes, reset, restarting Spark or storage            |
+| Page       | What it does                                                                                                                                            |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dashboard  | Health, Spark, storage, task slots, live tasks, failures, activity charts, logs                                                                         |
+| Tasks      | List and detail of every task: parameters, timings, result viewer, cancel, run again with the same parameters                                           |
+| Indexing   | Upload with a field mapping guessed from the file, files waiting to be indexed, indexing options, Kafka streams                                         |
+| Querying   | Pattern editor with the log's activities and a syntax guide; detection, pair statistics, exploration                                                    |
+| Mining     | Constraint mining with all options; results as a filterable table, a rule graph, or a CSV export                                                        |
+| Analysis   | The 12 analyser endpoints, with forms generated from the contract; tables, images, HTML and model files                                                 |
+| Generation | A synthetic log, learnt from a reference log or built from a specification; evaluation, download, indexing                                              |
+| Pipelines  | A drag-and-drop editor (BPMN notation) for pipelines of Siesta's methods, with live validation, try-outs and run tracing; runs, alerts and the watchdog |
+| Logs       | Namespaces and logs, a log's contents and tables, an SQL console, deleting logs and namespaces                                                          |
+| System     | Status, every setting with its source and effect, saving changes, reset, restarting Spark or storage                                                    |
 
 Throughout: a running-tasks panel, a picker for the log that pages work on, the backend's state and
 API version, and a dark mode.
@@ -107,15 +109,19 @@ scripts/sync-api.ts           updates the pinned contract and generates the type
 src/env.ts                    runtime environment variables (SIESTA_API_URL)
 src/lib/api/                  the one client layer: every API call goes through it
   schema.d.ts, meta.ts,       generated from api/openapi.json (do not edit); forms.ts lists
-  forms.ts                    the request fields that the operation forms are built from
+  forms.ts, schemas.ts        the request fields that the operation forms are built from;
+                              schemas.ts holds the JSON Schemas of nested request bodies
   client.ts                   fetch via /api, version check, typed openapi-fetch client
   tasks.ts                    task endpoints: Prefer: respond-async, wait, cancel
   errors.ts, results.ts       ApiError; decoding of JSON and file results
 src/lib/server/same-origin.ts refuses cross-site writes through the proxy
 src/lib/stores/               backend state, tasks, selected log, theme, toasts
 src/lib/components/           app shell, task panel, result viewer, tables, charts
+src/lib/components/schema/    forms generated from a JSON Schema (generation, pipeline steps)
 src/lib/features/             page logic: running a task (run.svelte.ts), form values, indexing
                               mappings, mining graph, analysis methods, system settings
+src/lib/features/pipelines/   the pipeline model and checks, canvas geometry, editor state
+                              (undo, selection), the canvas, palette and inspector
 src/routes/                   pages, and api/[...path]/+server.ts (the proxy)
 ```
 

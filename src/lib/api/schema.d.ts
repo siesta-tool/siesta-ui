@@ -514,6 +514,88 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/generation/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Api Run
+         * @description Generate a synthetic event log and store it as an uploaded file of a new log.
+         *
+         *     **Two modes**, give exactly one:
+         *     - `reference` - learn from a log: an indexed log, or the uploaded files of a log that is not
+         *       indexed (with their `field_mappings`). `sampling_ratio` and `max_traces` select the
+         *       reference traces to learn from.
+         *     - `specification` - no log: activities (or `num_activities`), a process tree in pm4py
+         *       notation or the shape of a random one, and `attributes`.
+         *
+         *     **Control flow** (`engine`):
+         *     - `markov` - k-order Markov chain over activities (`markov_order`), learnt from the reference.
+         *     - `process_tree` - stochastic process tree: discovered from the reference with the Inductive
+         *       Miner (`noise_threshold`), or from the specification; choice and loop probabilities are
+         *       estimated from activity frequencies, or random.
+         *     - `variants` - resampling of the reference variants by frequency.
+         *
+         *     **Size**: `num_traces` (with `include_reference` and `count_reference`), `num_variants` with
+         *     `variant_distribution`, `num_activities`, `min_trace_length`, `max_trace_length`, and Declare
+         *     `constraints` that every new trace satisfies.
+         *
+         *     **Time** (`timestamps`): learnt durations per pair of activities (`empirical`), rescaled into
+         *     [`min_duration`, `max_duration`] (`range`), scaled so that each trace lasts `trace_duration`
+         *     (`normalized`), or a fixed `step`; trace starts as learnt, uniform or Poisson, optionally
+         *     spread over [`start_time`, `end_time`].
+         *
+         *     **Attributes**: learnt ones are kept (`keep_attributes` selects them) with their distribution
+         *     per activity; `attributes` overrides them (e.g. `cardinality`, `min`/`max`) or defines new
+         *     ones: categorical with `values`/`weights` or `cardinality` and `distribution`, numeric
+         *     uniform, normal or lognormal, event- or trace-level, per-activity subsets, `null_ratio`.
+         *
+         *     **Result**: the file is stored as an uploaded file of `log_name` (which must not exist, unless
+         *     `overwrite`), in `output_format`. Index it with `/indexing/run` and the returned
+         *     `index_config`, or set `index`. Download it with `/generation/download`. With a reference,
+         *     `evaluation` compares the new traces with it. `seed` makes the run reproducible.
+         */
+        post: operations["generation_run"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/generation/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Api Download
+         * @description Download an uploaded file of a log, such as a generated log.
+         *
+         *     The response is the file: CSV as `text/csv`, XES as `application/xml`, JSON as
+         *     `application/octet-stream`. Without `batch`, the media type cannot be known before the file
+         *     is found, and is `application/octet-stream`.
+         *
+         *     **Query params:**
+         *     - `log_name` *(str)* - name of the log. **Required.**
+         *     - `storage_namespace` *(str, default: `"siesta"`)* - storage namespace.
+         *     - `batch` *(str)* - file to download; the most recently uploaded file of the log if omitted.
+         */
+        get: operations["generation_download"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/indexing/upload": {
         parameters: {
             query?: never;
@@ -833,6 +915,338 @@ export interface paths {
          *         (confidence/interest are undefined for an activity set) and replace the singular constraints they absorb.
          */
         post: operations["mining_run"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pipelines/operators": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Api Operators
+         * @description Describe the operators that pipelines are built from.
+         *
+         *     For each operator: its category (`source`, `query`, `mining`, `analyser`, `condition`, `sink`),
+         *     typed input and output ports, the JSON schema of its `params`, and the parameters that a binding
+         *     edge may set. `binding_shapes` lists the shapes of a binding that each port type can produce, and
+         *     `pipeline_schema` is the JSON schema of a pipeline definition.
+         */
+        get: operations["pipelines_operators"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pipelines/validate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Api Validate
+         * @description Check a pipeline definition without storing it.
+         *
+         *     Reports every problem with the node (`node_id`), edge (`edge_index`), trigger (`trigger_id`) and
+         *     parameter or port (`field`) it concerns. `plan` groups the nodes into stages; the nodes of a stage
+         *     can run concurrently.
+         *
+         *     **Definition:**
+         *     - `nodes`: `{id, operator, params, on_error, on_empty_binding, label, ui}`; operators from `operators`.
+         *     - `edges`: `{"from": "a.table", "to": "b.input"}` (data), `{"from": "a.table", "to": "b.param:activity_pairs",
+         *       "bind": {...}}` (binding), or `{"from": "a", "to": "b", "kind": "after"}` (ordering only).
+         *     - `triggers`: `schedule` (`cron` or `interval_seconds`), `data` (`log_name`, `min_new_events`,
+         *       `debounce_seconds`), `pipeline` (`pipeline_id`, `on`).
+         */
+        post: operations["pipelines_validate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pipelines/create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Api Create
+         * @description Store a pipeline. It is validated first; an invalid definition is rejected with the problems in
+         *     `details` (see `validate`). Enabled pipelines are started by the watchdog on their triggers.
+         */
+        post: operations["pipelines_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pipelines/update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Api Update
+         * @description Replace the definition of a pipeline.
+         *
+         *     The change is rejected with 409 if the pipeline was changed since `version` was read; read it
+         *     again and reapply the change. Runs that have started keep their definition.
+         */
+        put: operations["pipelines_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pipelines/set_enabled": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Api Set Enabled
+         * @description Enable or disable the triggers of a pipeline. It can still be run with `run`.
+         */
+        post: operations["pipelines_set_enabled"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pipelines/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Api Delete
+         * @description Delete a pipeline and its state. Its runs and alerts are kept until they are evicted.
+         */
+        delete: operations["pipelines_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pipelines/list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Api List
+         * @description List the stored pipelines with their last run, next scheduled run and number of open alerts.
+         */
+        get: operations["pipelines_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pipelines/inspect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Api Inspect
+         * @description Show a pipeline: its definition, validation warnings, last run, next scheduled run and open alerts.
+         */
+        get: operations["pipelines_inspect"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pipelines/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Api Run
+         * @description Run a stored pipeline (`pipeline_id`), or a definition without storing it (`spec`), e.g. to try it
+         *     out in an editor.
+         *
+         *     Independent branches run concurrently. The response lists the state of every node, the summaries
+         *     of its outputs, the alerts raised and the named results. `run_status` shows the progress while the
+         *     run is active, and `output` serves the outputs. Conditions of a definition that is not stored
+         *     have no memory between runs.
+         */
+        post: operations["pipelines_run"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pipelines/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Api Runs
+         * @description List pipeline runs, newest first: manual runs and those started by the watchdog.
+         */
+        get: operations["pipelines_runs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pipelines/run_status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Api Run Status
+         * @description Show the progress of a run: the state, timings, bindings, outputs and errors of every node.
+         *
+         *     Poll it while the run is active to animate an editor; it is also available after the run.
+         */
+        get: operations["pipelines_run_status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pipelines/output": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Api Output
+         * @description Serve an output of a node of a run: a table as CSV (or JSON rows with `as_json`), a JSON result,
+         *     or a model file.
+         */
+        get: operations["pipelines_output"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pipelines/alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Api Alerts
+         * @description List the alerts raised by the conditions of pipelines, most recently fired first.
+         *
+         *     While an alert is open, the same condition raising again increments its `occurrences`.
+         */
+        get: operations["pipelines_alerts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pipelines/acknowledge_alert": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Api Acknowledge Alert
+         * @description Acknowledge (close) an alert. When its condition raises again, a new alert is created.
+         */
+        post: operations["pipelines_acknowledge_alert"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pipelines/watchdog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Api Watchdog
+         * @description Show the watchdog: whether it is enabled and runs in this process, and the next time each schedule
+         *     trigger fires.
+         */
+        get: operations["pipelines_watchdog"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1164,6 +1578,71 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** AlertResponse */
+        AlertResponse: {
+            /** Alert Id */
+            alert_id: string;
+            /** Pipeline Id */
+            pipeline_id: string | null;
+            /** Pipeline Name */
+            pipeline_name: string;
+            /** Node Id */
+            node_id: string;
+            /**
+             * Pid
+             * @description Run that raised the alert last
+             */
+            pid: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "open" | "acknowledged";
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "info" | "warning" | "critical";
+            /** Message */
+            message: string;
+            /** Value */
+            value: unknown;
+            /** Threshold */
+            threshold: unknown;
+            /** Details */
+            details: {
+                [key: string]: unknown;
+            };
+            /** Fired At */
+            fired_at: string;
+            /** Last Fired At */
+            last_fired_at: string;
+            /**
+             * Occurrences
+             * @description Runs that raised the alert while it was open
+             */
+            occurrences: number;
+            /** Acknowledged At */
+            acknowledged_at: string | null;
+            /** Code */
+            code: number;
+        } & {
+            [key: string]: unknown;
+        };
+        /** AlertsResponse */
+        AlertsResponse: {
+            /** Code */
+            code: number;
+            /** Total */
+            total: number;
+            /**
+             * Alerts
+             * @description Most recently fired first
+             */
+            alerts: components["schemas"]["PipelineAlert"][];
+        } & {
+            [key: string]: unknown;
+        };
         /** AttributeDeviationsConfig */
         AttributeDeviationsConfig: {
             /**
@@ -1275,6 +1754,104 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /**
+         * AttributeSpec
+         * @description An attribute of the generated events.
+         *
+         *     In specification mode, it defines an attribute. In reference mode, it overrides a learnt
+         *     attribute of the same name (only the settings given), or adds a new one.
+         */
+        AttributeSpec: {
+            /**
+             * Name
+             * @description Attribute name
+             */
+            name: string;
+            /**
+             * Level
+             * @description 'trace': one value per trace, repeated on its events
+             * @default event
+             * @enum {string}
+             */
+            level?: "event" | "trace";
+            /**
+             * Type
+             * @description Kind of values
+             * @default categorical
+             * @enum {string}
+             */
+            type?: "categorical" | "numeric";
+            /**
+             * Values
+             * @description Categorical values
+             */
+            values?: string[] | null;
+            /**
+             * Weights
+             * @description Relative frequency of each of `values`
+             */
+            weights?: number[] | null;
+            /**
+             * Cardinality
+             * @description Number of distinct values. Without `values`, values '<name>_1', '<name>_2', ... are generated; for a learnt attribute, its most frequent values are kept (or new ones added)
+             */
+            cardinality?: number | null;
+            /**
+             * Per Activity Cardinality
+             * @description Event attributes: each activity uses only a random subset of this many values
+             */
+            per_activity_cardinality?: number | null;
+            /**
+             * Distribution
+             * @description Distribution of the values: categorical uniform or zipf; numeric uniform, normal or lognormal
+             * @default uniform
+             * @enum {string}
+             */
+            distribution?: "uniform" | "zipf" | "normal" | "lognormal";
+            /**
+             * Skew
+             * @description Exponent of the zipf distribution
+             * @default 1
+             */
+            skew?: number;
+            /**
+             * Min
+             * @description Numeric: lowest value (for a learnt attribute, values are rescaled)
+             */
+            min?: number | null;
+            /**
+             * Max
+             * @description Numeric: highest value (for a learnt attribute, values are rescaled)
+             */
+            max?: number | null;
+            /**
+             * Mean
+             * @description Numeric normal/lognormal: mean (defaults to the middle of min-max)
+             */
+            mean?: number | null;
+            /**
+             * Std
+             * @description Numeric normal/lognormal: standard deviation
+             */
+            std?: number | null;
+            /**
+             * Decimals
+             * @description Numeric: decimal places; 0 for integers
+             * @default 2
+             */
+            decimals?: number;
+            /**
+             * Activities
+             * @description Event attributes: only events of these activities get it
+             */
+            activities?: string[] | null;
+            /**
+             * Null Ratio
+             * @description Share of the events (or traces) without a value
+             * @default 0
+             */
+            null_ratio?: number;
+        };
         /** BatchesResponse */
         BatchesResponse: {
             /** Code */
@@ -1290,6 +1867,63 @@ export interface components {
             batches: components["schemas"]["PendingBatch"][];
         } & {
             [key: string]: unknown;
+        };
+        /**
+         * BindSpec
+         * @description How a result is turned into a parameter value.
+         *
+         *     The rows of a table are first filtered (``where``), ordered (``order_by``) and truncated
+         *     (``limit``); ``columns`` selects the columns used. ``as`` then selects the shape:
+         *
+         *         list         The values of one column, without duplicates.
+         *         pairs        The values of two columns, as ``[[a, b], ...]``.
+         *         value        One value: ``agg`` of one column (``first`` by default); for a JSON result,
+         *                      the value at ``path``.
+         *         rows         The rows, as a list of objects.
+         *         format       A string: ``template`` with ``{value}`` (the first value) or ``{values}``
+         *                      (all values joined by ``separator``).
+         *         trace_group  The traces of a ``traces`` result, as the target group of a comparison.
+         */
+        BindSpec: {
+            /**
+             * As
+             * @enum {string}
+             */
+            as: "list" | "pairs" | "value" | "rows" | "format" | "trace_group";
+            /** Where */
+            where?: components["schemas"]["RowFilter"][];
+            /** Order By */
+            order_by?: string | null;
+            /**
+             * Descending
+             * @default true
+             */
+            descending?: boolean;
+            /** Limit */
+            limit?: number | null;
+            /** Columns */
+            columns?: string[];
+            /**
+             * Agg
+             * @default first
+             * @enum {string}
+             */
+            agg?: "first" | "count" | "sum" | "avg" | "min" | "max";
+            /**
+             * Path
+             * @description Dot-separated path in a JSON result, e.g. 'support'
+             */
+            path?: string | null;
+            /**
+             * Template
+             * @description For 'format': e.g. '{value} B' or '{values}'
+             */
+            template?: string | null;
+            /**
+             * Separator
+             * @default
+             */
+            separator?: string;
         };
         /** Body_indexing_upload */
         Body_indexing_upload: {
@@ -1462,6 +2096,63 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** DataTrigger */
+        DataTrigger: {
+            /** Id */
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "data";
+            /** Log Name */
+            log_name: string;
+            /**
+             * Storage Namespace
+             * @default siesta
+             */
+            storage_namespace?: string;
+            /**
+             * Min New Events
+             * @description Events that must have been added since the last run
+             * @default 1
+             */
+            min_new_events?: number;
+            /**
+             * Debounce Seconds
+             * @description Wait until no events have arrived for this long
+             * @default 0
+             */
+            debounce_seconds?: number;
+        };
+        /**
+         * DeclareConstraint
+         * @description A Declare constraint that every generated trace satisfies (rejection sampling).
+         */
+        DeclareConstraint: {
+            /**
+             * Template
+             * @description Declare template, as named by the miner
+             * @enum {string}
+             */
+            template: "init" | "end" | "existence" | "absence" | "exactly" | "responded_existence" | "response" | "precedence" | "succession" | "alternate_response" | "alternate_precedence" | "chain_response" | "chain_precedence" | "chain_succession" | "coexistence" | "not_coexistence" | "choice" | "exclusive_choice" | "not_succession" | "not_chain_succession";
+            /**
+             * Source
+             * @description (First) activity
+             */
+            source: string;
+            /**
+             * Target
+             * @description Second activity of a binary template
+             */
+            target?: string | null;
+            /**
+             * N
+             * @description Number of occurrences, for existence (at least), absence (fewer than) and exactly
+             * @default 1
+             */
+            n?: number;
+        };
         /** DeleteLogResponse */
         DeleteLogResponse: {
             /** Deleted */
@@ -1479,6 +2170,20 @@ export interface components {
             deleted: boolean;
             /** Storage Namespace */
             storage_namespace: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /** DeletePipelineResponse */
+        DeletePipelineResponse: {
+            /**
+             * Code
+             * @description 200
+             */
+            code: number;
+            /** Message */
+            message: string;
+            /** Pipeline Id */
+            pipeline_id: string;
         } & {
             [key: string]: unknown;
         };
@@ -1632,6 +2337,26 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** EdgeSpec */
+        EdgeSpec: {
+            /**
+             * From
+             * @description '<node>.<port>', or '<node>' for an after edge
+             */
+            from: string;
+            /**
+             * To
+             * @description '<node>.<port>', '<node>.param:<field>' (with bind), or '<node>' for an after edge
+             */
+            to: string;
+            /**
+             * Kind
+             * @default data
+             * @enum {string}
+             */
+            kind?: "data" | "after";
+            bind?: components["schemas"]["BindSpec"] | null;
+        };
         /**
          * ErrorResponse
          * @description A failed request. ``code`` repeats the HTTP status; for endpoints executed as tasks, whose
@@ -1685,6 +2410,292 @@ export interface components {
             output_dir: string;
             /** Task Dir */
             task_dir: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * GenerationConfig
+         * @description A generation run.
+         */
+        GenerationConfig: {
+            /**
+             * Log Name
+             * @description Name of the new log that receives the generated file
+             */
+            log_name: string;
+            /**
+             * Storage Namespace
+             * @description Storage namespace of the new log
+             * @default siesta
+             */
+            storage_namespace?: string;
+            /**
+             * Overwrite
+             * @description Delete the log first if it exists; otherwise an existing log is refused
+             * @default false
+             */
+            overwrite?: boolean;
+            /**
+             * Output Format
+             * @description Format of the generated file
+             * @default csv
+             * @enum {string}
+             */
+            output_format?: "csv" | "xes" | "json";
+            /**
+             * Index
+             * @description Index the generated file at once; otherwise it waits like an uploaded file
+             * @default false
+             */
+            index?: boolean;
+            /**
+             * Seed
+             * @description Seed of the random generator, for reproducible logs
+             */
+            seed?: number | null;
+            /** @description Learn from this log (reference mode) */
+            reference?: components["schemas"]["ReferenceSource"] | null;
+            /** @description Generate without a reference (specification mode) */
+            specification?: components["schemas"]["Specification"] | null;
+            /**
+             * Engine
+             * @description Control-flow model: 'markov' (k-order Markov chain of the reference), 'process_tree' (stochastic process tree, discovered from the reference with the Inductive Miner, or from the specification), 'variants' (resampling of the reference variants). 'auto' is 'markov' with a reference and 'process_tree' without
+             * @default auto
+             * @enum {string}
+             */
+            engine?: "auto" | "markov" | "process_tree" | "variants";
+            /**
+             * Markov Order
+             * @description Number of preceding activities a 'markov' step depends on
+             * @default 2
+             */
+            markov_order?: number;
+            /**
+             * Noise Threshold
+             * @description 'process_tree' with a reference: share of infrequent directly-follows paths ignored when discovering
+             * @default 0
+             */
+            noise_threshold?: number;
+            /**
+             * Num Traces
+             * @description Number of traces to generate
+             * @default 1000
+             */
+            num_traces?: number;
+            /**
+             * Include Reference
+             * @description Also write the sampled reference traces to the new log
+             * @default false
+             */
+            include_reference?: boolean;
+            /**
+             * Count Reference
+             * @description With include_reference: `num_traces` counts the reference traces, so fewer new traces are generated
+             * @default false
+             */
+            count_reference?: boolean;
+            /**
+             * Num Variants
+             * @description Exact number of distinct activity sequences among the new traces
+             */
+            num_variants?: number | null;
+            /**
+             * Variant Distribution
+             * @description With num_variants: frequency of each variant, as produced by the model, uniform, or zipf
+             * @default model
+             * @enum {string}
+             */
+            variant_distribution?: "model" | "uniform" | "zipf";
+            /**
+             * Variant Skew
+             * @description Exponent of the zipf variant distribution
+             * @default 1
+             */
+            variant_skew?: number;
+            /**
+             * Num Activities
+             * @description Number of distinct activities: with a reference, only its most frequent ones are kept; without, the number of generated activities (default 10)
+             */
+            num_activities?: number | null;
+            /**
+             * Min Trace Length
+             * @description Shortest trace, in events
+             */
+            min_trace_length?: number | null;
+            /**
+             * Max Trace Length
+             * @description Longest trace, in events
+             */
+            max_trace_length?: number | null;
+            /**
+             * Constraints
+             * @description Declare constraints every new trace satisfies
+             */
+            constraints?: components["schemas"]["DeclareConstraint"][];
+            /**
+             * Max Attempts
+             * @description Traces drawn per accepted trace before the constraints, lengths or number of variants are reported as unsatisfiable
+             * @default 100
+             */
+            max_attempts?: number;
+            /** @description Timestamps of the generated events */
+            timestamps?: components["schemas"]["TimestampConfig"];
+            /**
+             * Attributes
+             * @description Attributes to define, or learnt ones to override
+             */
+            attributes?: components["schemas"]["AttributeSpec"][];
+            /**
+             * Keep Attributes
+             * @description Reference mode: learnt attributes to keep; all if omitted
+             */
+            keep_attributes?: string[] | null;
+            /**
+             * Anonymize
+             * @description Reference mode: replace activity names and categorical attribute values by neutral ones
+             * @default false
+             */
+            anonymize?: boolean;
+            /**
+             * Trace Id Prefix
+             * @description Prefix of the identifiers of the new traces
+             * @default syn_
+             */
+            trace_id_prefix?: string;
+            /**
+             * Evaluate
+             * @description Reference mode: compare the generated log with the reference
+             * @default true
+             */
+            evaluate?: boolean;
+            /**
+             * Output Path
+             * @description Command line only: also copy the generated file to this prefix
+             */
+            output_path?: string | null;
+        };
+        /** GenerationResponse */
+        GenerationResponse: {
+            /**
+             * Code
+             * @description 200
+             */
+            code: number;
+            /** Message */
+            message: string;
+            /**
+             * Log Name
+             * @description The new log
+             */
+            log_name: string;
+            /** Storage Namespace */
+            storage_namespace: string;
+            /**
+             * Batch
+             * @description Name of the stored file, for /generation/download and /indexing/batches
+             */
+            batch: string;
+            /**
+             * Output Format
+             * @enum {string}
+             */
+            output_format: "csv" | "xes" | "json";
+            /**
+             * Engine
+             * @description Control-flow model used
+             * @enum {string}
+             */
+            engine: "markov" | "process_tree" | "variants";
+            /**
+             * Seed
+             * @description Seed of the run; repeat it to generate the same log
+             */
+            seed: number;
+            /**
+             * Traces
+             * @description Traces in the file, including reference traces
+             */
+            traces: number;
+            /**
+             * New Traces
+             * @description Generated traces
+             */
+            new_traces: number;
+            /**
+             * Reference Traces
+             * @description Reference traces copied into the file
+             */
+            reference_traces: number;
+            /** Events */
+            events: number;
+            /**
+             * Variants
+             * @description Distinct activity sequences in the file
+             */
+            variants: number;
+            /**
+             * Activities
+             * @description Distinct activities in the file
+             */
+            activities: number;
+            /**
+             * Attributes
+             * @description Number of distinct values of each attribute
+             */
+            attributes: {
+                [key: string]: number;
+            };
+            /**
+             * First Timestamp
+             * @description ISO 8601 (UTC)
+             */
+            first_timestamp: string | null;
+            /**
+             * Last Timestamp
+             * @description ISO 8601 (UTC)
+             */
+            last_timestamp: string | null;
+            /**
+             * Process Tree
+             * @description Process tree that generated the traces (process_tree engine)
+             */
+            process_tree: string | null;
+            /**
+             * Evaluation
+             * @description With a reference: activity_jsd, directly_follows_jsd, trace_length_ks, duration_ks, variant_novelty and variant_coverage of the new traces
+             */
+            evaluation: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Warnings
+             * @description Settings that could not be met exactly
+             */
+            warnings: string[];
+            /**
+             * Indexed
+             * @description Whether the file was indexed by this run
+             */
+            indexed: boolean;
+            /**
+             * Index Result
+             * @description Response of the indexing run, if index was set
+             */
+            index_result: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Index Config
+             * @description Request for /indexing/run that indexes the file
+             */
+            index_config: {
+                [key: string]: unknown;
+            };
+            /**
+             * Time
+             * @description Duration in seconds
+             */
+            time: number;
         } & {
             [key: string]: unknown;
         };
@@ -2105,6 +3116,191 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** NodeRunState */
+        NodeRunState: {
+            /** Operator */
+            operator: string;
+            /** Label */
+            label?: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "pending" | "running" | "completed" | "failed" | "skipped" | "cancelled";
+            /** Started At */
+            started_at?: string | null;
+            /** Finished At */
+            finished_at?: string | null;
+            /**
+             * Duration
+             * @description Seconds
+             */
+            duration?: number | null;
+            /** Error */
+            error?: string | null;
+            /**
+             * Reason
+             * @description Why the node was skipped
+             */
+            reason?: string | null;
+            /**
+             * Bindings
+             * @description Values set by bindings (previews of long lists)
+             */
+            bindings?: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Outputs
+             * @description Summary of each output: counts and a preview
+             */
+            outputs?: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Files
+             * @description Stored files of each output
+             */
+            files?: {
+                [key: string]: {
+                    [key: string]: unknown;
+                }[];
+            } | null;
+            /**
+             * Summary
+             * @description Details of the execution, e.g. a webhook's status
+             */
+            summary?: {
+                [key: string]: unknown;
+            } | null;
+        } & {
+            [key: string]: unknown;
+        };
+        /** NodeSpec */
+        NodeSpec: {
+            /** Id */
+            id: string;
+            /**
+             * Operator
+             * @description Operator id from GET /pipelines/operators, e.g. 'analyser.bottlenecks'
+             */
+            operator: string;
+            /** Params */
+            params?: {
+                [key: string]: unknown;
+            };
+            /** Label */
+            label?: string | null;
+            /**
+             * On Error
+             * @description fail_run: a failure fails the run; continue: the nodes downstream are skipped and the other branches continue
+             * @default fail_run
+             * @enum {string}
+             */
+            on_error?: "fail_run" | "continue";
+            /**
+             * On Empty Binding
+             * @description When a binding yields no value: skip the node, or run it with the static or default value of the parameter
+             * @default skip
+             * @enum {string}
+             */
+            on_empty_binding?: "skip" | "use_default";
+            /**
+             * Ui
+             * @description Opaque layout data of a visual editor
+             */
+            ui?: {
+                [key: string]: unknown;
+            };
+        };
+        /** OperatorDescription */
+        OperatorDescription: {
+            /**
+             * Id
+             * @description Operator id used in a node, e.g. 'analyser.bottlenecks'
+             */
+            id: string;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "source" | "query" | "mining" | "analyser" | "condition" | "sink";
+            /** Title */
+            title: string;
+            /** Description */
+            description: string;
+            /** Inputs */
+            inputs: components["schemas"]["OperatorPort"][];
+            /** Outputs */
+            outputs: components["schemas"]["OperatorPort"][];
+            /**
+             * Params Schema
+             * @description JSON schema of the node's params
+             */
+            params_schema: {
+                [key: string]: unknown;
+            };
+            /**
+             * Bindable
+             * @description Parameters that a binding edge may set, with the accepted shapes
+             */
+            bindable: {
+                [key: string]: string[];
+            };
+        } & {
+            [key: string]: unknown;
+        };
+        /** OperatorPort */
+        OperatorPort: {
+            /** Name */
+            name: string;
+            /**
+             * Types
+             * @description Port types the port produces (outputs: one) or accepts (inputs)
+             */
+            types: string[];
+            /** Required */
+            required: boolean;
+            /**
+             * Multiple
+             * @description Whether several edges may end at this input
+             */
+            multiple: boolean;
+            /**
+             * Columns
+             * @description Known columns of a table output, for bindings; may be empty
+             */
+            columns: string[];
+            /** Description */
+            description: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /** OperatorsResponse */
+        OperatorsResponse: {
+            /** Code */
+            code: number;
+            /** Port Types */
+            port_types: string[];
+            /**
+             * Binding Shapes
+             * @description Binding shapes each port type can produce
+             */
+            binding_shapes: {
+                [key: string]: string[];
+            };
+            /** Operators */
+            operators: components["schemas"]["OperatorDescription"][];
+            /**
+             * Pipeline Schema
+             * @description JSON schema of a pipeline definition (nodes, edges, triggers)
+             */
+            pipeline_schema: {
+                [key: string]: unknown;
+            };
+        } & {
+            [key: string]: unknown;
+        };
         /** PairStatistics */
         PairStatistics: {
             /** Source */
@@ -2130,6 +3326,346 @@ export interface components {
             batch: string;
             /** Uploaded At */
             uploaded_at: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /** PipelineAlert */
+        PipelineAlert: {
+            /** Alert Id */
+            alert_id: string;
+            /** Pipeline Id */
+            pipeline_id: string | null;
+            /** Pipeline Name */
+            pipeline_name: string;
+            /** Node Id */
+            node_id: string;
+            /**
+             * Pid
+             * @description Run that raised the alert last
+             */
+            pid: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "open" | "acknowledged";
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "info" | "warning" | "critical";
+            /** Message */
+            message: string;
+            /** Value */
+            value: unknown;
+            /** Threshold */
+            threshold: unknown;
+            /** Details */
+            details: {
+                [key: string]: unknown;
+            };
+            /** Fired At */
+            fired_at: string;
+            /** Last Fired At */
+            last_fired_at: string;
+            /**
+             * Occurrences
+             * @description Runs that raised the alert while it was open
+             */
+            occurrences: number;
+            /** Acknowledged At */
+            acknowledged_at: string | null;
+        } & {
+            [key: string]: unknown;
+        };
+        /** PipelineDefinition */
+        PipelineDefinition: {
+            /** Id */
+            id: string;
+            /**
+             * Version
+             * @description Incremented on every change; pass it to /pipelines/update
+             */
+            version: number;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Enabled */
+            enabled: boolean;
+            /**
+             * Concurrency
+             * @enum {string}
+             */
+            concurrency: "skip" | "queue";
+            /** Max Parallel */
+            max_parallel: number;
+            /** Triggers */
+            triggers: {
+                [key: string]: unknown;
+            }[];
+            /** Nodes */
+            nodes: {
+                [key: string]: unknown;
+            }[];
+            /** Edges */
+            edges: {
+                [key: string]: unknown;
+            }[];
+            /** Ui */
+            ui: {
+                [key: string]: unknown;
+            };
+            /** Created At */
+            created_at: string;
+            /** Updated At */
+            updated_at: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /** PipelineListResponse */
+        PipelineListResponse: {
+            /** Code */
+            code: number;
+            /** Total */
+            total: number;
+            /** Pipelines */
+            pipelines: components["schemas"]["PipelineSummary"][];
+        } & {
+            [key: string]: unknown;
+        };
+        /** PipelineOutputResponse */
+        PipelineOutputResponse: {
+            /** Code */
+            code: number;
+            /** Pid */
+            pid: string;
+            /** Node */
+            node: string;
+            /** Port */
+            port: string;
+            /** Type */
+            type: string;
+            /**
+             * Data
+             * @description Rows of a table, or the content of a JSON result
+             */
+            data: unknown;
+        } & {
+            [key: string]: unknown;
+        };
+        /** PipelineResponse */
+        PipelineResponse: {
+            /** Code */
+            code: number;
+            pipeline: components["schemas"]["PipelineDefinition"];
+            /** Warnings */
+            warnings: components["schemas"]["ValidationIssue"][];
+            last_run?: components["schemas"]["PipelineRunSummary"] | null;
+            /**
+             * Next Fire At
+             * @description Next time a schedule trigger fires (ISO 8601, UTC)
+             */
+            next_fire_at?: string | null;
+            /** Open Alerts */
+            open_alerts?: number | null;
+        } & {
+            [key: string]: unknown;
+        };
+        /** PipelineRunResponse */
+        PipelineRunResponse: {
+            /** Code */
+            code: number;
+            /** Pipeline Id */
+            pipeline_id: string | null;
+            /** Version */
+            version: number | null;
+            /** Name */
+            name: string;
+            /** Pid */
+            pid: string | null;
+            /** Trigger */
+            trigger: {
+                [key: string]: unknown;
+            };
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "queued" | "running" | "completed" | "failed" | "cancelled" | "interrupted";
+            /** Started At */
+            started_at: string | null;
+            /** Finished At */
+            finished_at: string | null;
+            /** Plan */
+            plan: string[][];
+            /** Warnings */
+            warnings: components["schemas"]["ValidationIssue"][];
+            /** Nodes */
+            nodes: {
+                [key: string]: components["schemas"]["NodeRunState"];
+            };
+            /**
+             * Alerts
+             * @description Ids of the alerts raised by the run
+             */
+            alerts: string[];
+            /**
+             * Outputs
+             * @description Files named by sink.result nodes
+             */
+            outputs: {
+                [key: string]: unknown;
+            }[];
+            /** Error */
+            error: string | null;
+            /**
+             * Time
+             * @description Duration in seconds
+             */
+            time: number | null;
+        } & {
+            [key: string]: unknown;
+        };
+        /** PipelineRunSummary */
+        PipelineRunSummary: {
+            /** Pid */
+            pid: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "queued" | "running" | "completed" | "failed" | "cancelled" | "interrupted";
+            /** Trigger */
+            trigger: {
+                [key: string]: unknown;
+            } | null;
+            /** Submitted At */
+            submitted_at: string;
+            /** Started At */
+            started_at: string | null;
+            /** Finished At */
+            finished_at: string | null;
+            /** Error */
+            error: string | null;
+        } & {
+            [key: string]: unknown;
+        };
+        /** PipelineRunsResponse */
+        PipelineRunsResponse: {
+            /** Code */
+            code: number;
+            /** Total */
+            total: number;
+            /**
+             * Runs
+             * @description Newest first
+             */
+            runs: components["schemas"]["PipelineRunSummary"][];
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * PipelineSpec
+         * @description A pipeline definition, as created, updated or run.
+         */
+        PipelineSpec: {
+            /** Name */
+            name: string;
+            /**
+             * Description
+             * @default
+             */
+            description?: string;
+            /**
+             * Enabled
+             * @description Whether the watchdog starts the pipeline on its triggers
+             * @default true
+             */
+            enabled?: boolean;
+            /**
+             * Concurrency
+             * @description When a trigger fires while a run is active: skip it, or queue one run
+             * @default skip
+             * @enum {string}
+             */
+            concurrency?: "skip" | "queue";
+            /**
+             * Max Parallel
+             * @description Nodes executed concurrently (also bounded by the system)
+             * @default 4
+             */
+            max_parallel?: number;
+            /** Triggers */
+            triggers?: (components["schemas"]["ScheduleTrigger"] | components["schemas"]["DataTrigger"] | components["schemas"]["PipelineTrigger"])[];
+            /** Nodes */
+            nodes?: components["schemas"]["NodeSpec"][];
+            /** Edges */
+            edges?: components["schemas"]["EdgeSpec"][];
+            /**
+             * Ui
+             * @description Opaque state of a visual editor
+             */
+            ui?: {
+                [key: string]: unknown;
+            };
+        };
+        /** PipelineSummary */
+        PipelineSummary: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Enabled */
+            enabled: boolean;
+            /** Version */
+            version: number;
+            /** Updated At */
+            updated_at: string;
+            /** Trigger Types */
+            trigger_types: string[];
+            last_run: components["schemas"]["PipelineRunSummary"] | null;
+            /** Next Fire At */
+            next_fire_at: string | null;
+            /** Open Alerts */
+            open_alerts: number;
+        } & {
+            [key: string]: unknown;
+        };
+        /** PipelineTrigger */
+        PipelineTrigger: {
+            /** Id */
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "pipeline";
+            /** Pipeline Id */
+            pipeline_id: string;
+            /**
+             * On
+             * @description Run after the other pipeline completed, failed, or raised an alert
+             */
+            on?: ("completed" | "failed" | "alerted")[];
+        };
+        /** PipelineValidationResponse */
+        PipelineValidationResponse: {
+            /** Code */
+            code: number;
+            /** Valid */
+            valid: boolean;
+            /** Errors */
+            errors: components["schemas"]["ValidationIssue"][];
+            /** Warnings */
+            warnings: components["schemas"]["ValidationIssue"][];
+            /**
+             * Plan
+             * @description Node ids by stage; the nodes of a stage can run concurrently
+             */
+            plan: string[][];
         } & {
             [key: string]: unknown;
         };
@@ -2231,6 +3767,59 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /**
+         * ReferenceSource
+         * @description The log whose behaviour is learnt.
+         */
+        ReferenceSource: {
+            /**
+             * Log Name
+             * @description Log to learn from: an indexed log, or a log whose files were only uploaded
+             */
+            log_name: string;
+            /**
+             * Storage Namespace
+             * @description Storage namespace of the reference log
+             * @default siesta
+             */
+            storage_namespace?: string;
+            /**
+             * Source
+             * @description 'indexed' reads the sequence table, 'uploaded' parses the uploaded files of the log (indexed or not), 'auto' uses the sequence table if the log is indexed
+             * @default auto
+             * @enum {string}
+             */
+            source?: "auto" | "indexed" | "uploaded";
+            /**
+             * Batches
+             * @description Uploaded files to read, by batch name; all files of the log if omitted ('uploaded' only)
+             */
+            batches?: string[] | null;
+            /**
+             * Field Mappings
+             * @description Mapping of the columns of the uploaded files, as in an indexing request; the defaults of indexing if omitted ('uploaded' only)
+             */
+            field_mappings?: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Composite Separator
+             * @description Separator of composite field mappings ('uploaded' only)
+             * @default ::
+             */
+            composite_separator?: string;
+            /**
+             * Sampling Ratio
+             * @description Share of the reference traces, drawn at random, from which the profile is learnt
+             * @default 1
+             */
+            sampling_ratio?: number;
+            /**
+             * Max Traces
+             * @description Upper bound on the number of sampled reference traces
+             */
+            max_traces?: number | null;
+        };
         /** RestartResponse */
         RestartResponse: {
             /** Code */
@@ -2246,6 +3835,22 @@ export interface components {
             [key: string]: unknown;
         };
         /**
+         * RowFilter
+         * @description A condition on one column of a table, e.g. ``{"column": "is_bottleneck", "op": "eq", "value": true}``.
+         */
+        RowFilter: {
+            /** Column */
+            column: string;
+            /**
+             * Op
+             * @default eq
+             * @enum {string}
+             */
+            op?: "eq" | "ne" | "gt" | "ge" | "lt" | "le" | "in" | "not_in" | "contains" | "is_null" | "not_null";
+            /** Value */
+            value?: unknown;
+        };
+        /**
          * RowsResponse
          * @description A tabular result; the columns depend on the method and the request.
          */
@@ -2258,6 +3863,35 @@ export interface components {
             }[];
         } & {
             [key: string]: unknown;
+        };
+        /**
+         * RunRequest
+         * @description A run of a stored pipeline (``pipeline_id``) or of a definition that is not stored (``spec``).
+         */
+        RunRequest: {
+            /** Pipeline Id */
+            pipeline_id?: string | null;
+            spec?: components["schemas"]["PipelineSpec"] | null;
+        };
+        /** ScheduleTrigger */
+        ScheduleTrigger: {
+            /** Id */
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "schedule";
+            /**
+             * Cron
+             * @description Five-field cron expression, evaluated in UTC, e.g. '*\/30 * * * *'
+             */
+            cron?: string | null;
+            /**
+             * Interval Seconds
+             * @description Alternative to cron: run every N seconds
+             */
+            interval_seconds?: number | null;
         };
         /** SettingDescription */
         SettingDescription: {
@@ -2326,6 +3960,24 @@ export interface components {
             active_streams?: string[] | null;
         } & {
             [key: string]: unknown;
+        };
+        /**
+         * Specification
+         * @description Control flow of a log generated without a reference.
+         */
+        Specification: {
+            /**
+             * Activities
+             * @description Activity names; otherwise `num_activities` names 'activity_1', 'activity_2', ...
+             */
+            activities?: string[] | null;
+            /**
+             * Process Tree
+             * @description Process tree in pm4py notation, e.g. "->('register', X('approve', 'reject'), 'notify')"; a random tree over the activities if omitted
+             */
+            process_tree?: string | null;
+            /** @description Shape of the random process tree */
+            structure?: components["schemas"]["TreeStructure"];
         };
         /** StatisticsResponse */
         StatisticsResponse: {
@@ -2665,6 +4317,117 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /**
+         * TimestampConfig
+         * @description Timestamps of the generated events.
+         */
+        TimestampConfig: {
+            /**
+             * Mode
+             * @description Time between consecutive events of a trace: 'empirical' as learnt per pair of activities (reference only), 'range' within [min_duration, max_duration] (a reference's durations are rescaled on a logarithmic scale), 'normalized' learnt or ranged, then scaled so that each trace lasts `trace_duration`, 'fixed' always `step`. 'auto' is 'empirical' with a reference and 'range' without
+             * @default auto
+             * @enum {string}
+             */
+            mode?: "auto" | "empirical" | "range" | "normalized" | "fixed";
+            /**
+             * Start Time
+             * @description ISO 8601 start of the first trace; that of the reference, or the start of today (UTC)
+             */
+            start_time?: string | null;
+            /**
+             * End Time
+             * @description ISO 8601 time by which every trace has started; trace starts are spread over [start_time, end_time]
+             */
+            end_time?: string | null;
+            /**
+             * Arrival
+             * @description Times between trace starts: as learnt ('empirical'), evenly spread ('uniform') or exponential ('poisson', mean `mean_interarrival`). 'auto' is 'empirical' with a reference and 'poisson' without
+             * @default auto
+             * @enum {string}
+             */
+            arrival?: "auto" | "empirical" | "uniform" | "poisson";
+            /**
+             * Mean Interarrival
+             * @description Mean seconds between trace starts ('poisson')
+             * @default 3600
+             */
+            mean_interarrival?: number;
+            /**
+             * Min Duration
+             * @description Shortest time between events, in seconds ('range')
+             * @default 60
+             */
+            min_duration?: number;
+            /**
+             * Max Duration
+             * @description Longest time between events, in seconds ('range')
+             * @default 3600
+             */
+            max_duration?: number;
+            /**
+             * Trace Duration
+             * @description Duration of every trace, in seconds ('normalized')
+             * @default 3600
+             */
+            trace_duration?: number;
+            /**
+             * Step
+             * @description Time between events, in seconds ('fixed')
+             * @default 60
+             */
+            step?: number;
+        };
+        /**
+         * TreeStructure
+         * @description Probabilities of the operators of a randomly generated process tree (specification mode).
+         *
+         *     The operator probabilities are relative weights; ``silent`` is the probability that a choice
+         *     or a loop gets a silent (skip) branch.
+         */
+        TreeStructure: {
+            /**
+             * Sequence
+             * @description Weight of sequence blocks
+             * @default 0.45
+             */
+            sequence?: number;
+            /**
+             * Choice
+             * @description Weight of exclusive choice blocks
+             * @default 0.2
+             */
+            choice?: number;
+            /**
+             * Parallel
+             * @description Weight of parallel (interleaving) blocks
+             * @default 0.15
+             */
+            parallel?: number;
+            /**
+             * Loop
+             * @description Weight of loop blocks
+             * @default 0.1
+             */
+            loop?: number;
+            /**
+             * Inclusive
+             * @description Weight of inclusive choice (OR) blocks
+             * @default 0.1
+             */
+            inclusive?: number;
+            /**
+             * Silent
+             * @description Probability that a choice or loop can be skipped
+             * @default 0.1
+             */
+            silent?: number;
+            /**
+             * Loop Probability
+             * @description Probability of each repetition of a loop
+             * @default 0.3
+             */
+            loop_probability?: number;
+        };
         /** UploadResponse */
         UploadResponse: {
             /**
@@ -2690,6 +4453,85 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /** ValidationIssue */
+        ValidationIssue: {
+            /**
+             * Code
+             * @description Kind of problem, e.g. 'type_mismatch', 'cycle', 'invalid_param'
+             */
+            code: string;
+            /** Message */
+            message: string;
+            /** Node Id */
+            node_id?: string | null;
+            /**
+             * Edge Index
+             * @description Index of the edge in the definition's edges
+             */
+            edge_index?: number | null;
+            /** Trigger Id */
+            trigger_id?: string | null;
+            /**
+             * Field
+             * @description Parameter or port concerned
+             */
+            field?: string | null;
+        } & {
+            [key: string]: unknown;
+        };
+        /** WatchdogStatusResponse */
+        WatchdogStatusResponse: {
+            /** Code */
+            code: number;
+            /**
+             * Enabled
+             * @description pipelines_watchdog_enabled
+             */
+            enabled: boolean;
+            /**
+             * Running
+             * @description Whether the watchdog runs in this process (API processes only)
+             */
+            running: boolean;
+            /**
+             * Leader
+             * @description Whether this process is the one that starts runs
+             */
+            leader: boolean;
+            /** Leader Process */
+            leader_process: {
+                [key: string]: unknown;
+            } | null;
+            /** Poll Seconds */
+            poll_seconds: number;
+            /**
+             * Queued
+             * @description Pipelines with a queued run
+             */
+            queued: string[];
+            /** Triggers */
+            triggers: components["schemas"]["WatchdogTrigger"][];
+        } & {
+            [key: string]: unknown;
+        };
+        /** WatchdogTrigger */
+        WatchdogTrigger: {
+            /** Pipeline Id */
+            pipeline_id: string;
+            /** Trigger Id */
+            trigger_id: string;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "schedule" | "data" | "pipeline";
+            /** Pipeline Enabled */
+            pipeline_enabled: boolean;
+            /** Next Fire At */
+            next_fire_at: string | null;
+        } & {
+            [key: string]: unknown;
         };
     };
     responses: never;
@@ -3480,6 +5322,114 @@ export interface operations {
             };
         };
     };
+    generation_run: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description `respond-async` to receive 202 at once and fetch the result from `/tasks/retrieve` */
+                Prefer?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GenerationConfig"];
+            };
+        };
+        responses: {
+            /** @description Returned immediately with the task pid in the header; the body is sent once the task has finished. A failure is reported in the body as an `ErrorResponse`, whose `code` is 400 or higher; the HTTP status stays 200. Send `Prefer: respond-async` to get the actual status and media type from `/tasks/retrieve` instead. */
+            200: {
+                headers: {
+                    /** @description Pid of the task executing this request (see `/tasks`) */
+                    "X-Siesta-PID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GenerationResponse"] | components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description With `Prefer: respond-async`: the task was accepted. Its result, with the actual status and media type, is served by the `Location` (`/tasks/retrieve`; add `wait=true` to wait for it). */
+            202: {
+                headers: {
+                    /** @description Pid of the task executing this request (see `/tasks`) */
+                    "X-Siesta-PID"?: string;
+                    /** @description URL of the result */
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskAcceptedResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    generation_download: {
+        parameters: {
+            query: {
+                /** @description Name of the log */
+                log_name: string;
+                /** @description Storage namespace */
+                storage_namespace?: string;
+                /** @description File to download, as returned by `run` (any uploaded file of the log); the latest file of the log if omitted */
+                batch?: string | null;
+            };
+            header?: {
+                /** @description `respond-async` to receive 202 at once and fetch the result from `/tasks/retrieve` */
+                Prefer?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Returned immediately with the task pid in the header; the body is sent once the task has finished. A failure is reported in the body as an `ErrorResponse`, whose `code` is 400 or higher; the HTTP status stays 200. Send `Prefer: respond-async` to get the actual status and media type from `/tasks/retrieve` instead. */
+            200: {
+                headers: {
+                    /** @description Pid of the task executing this request (see `/tasks`) */
+                    "X-Siesta-PID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                    "text/csv": string;
+                    "application/xml": string;
+                    "application/octet-stream": string;
+                };
+            };
+            /** @description With `Prefer: respond-async`: the task was accepted. Its result, with the actual status and media type, is served by the `Location` (`/tasks/retrieve`; add `wait=true` to wait for it). */
+            202: {
+                headers: {
+                    /** @description Pid of the task executing this request (see `/tasks`) */
+                    "X-Siesta-PID"?: string;
+                    /** @description URL of the result */
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskAcceptedResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     indexing_upload: {
         parameters: {
             query?: never;
@@ -3980,6 +5930,588 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pipelines_operators: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperatorsResponse"];
+                };
+            };
+        };
+    };
+    pipelines_validate: {
+        parameters: {
+            query?: {
+                /** @description Id of the stored pipeline the definition is for, to check cycles of pipeline triggers */
+                pipeline_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PipelineSpec"];
+            };
+        };
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PipelineValidationResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pipelines_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PipelineSpec"];
+            };
+        };
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PipelineResponse"];
+                };
+            };
+            /** @description The definition is invalid; `details` lists the problems */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pipelines_update: {
+        parameters: {
+            query: {
+                /** @description Id of the pipeline */
+                pipeline_id: string;
+                /** @description Version the change is based on, as returned by inspect */
+                version: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PipelineSpec"];
+            };
+        };
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PipelineResponse"];
+                };
+            };
+            /** @description The definition is invalid; `details` lists the problems */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description There is no such pipeline */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The pipeline was changed in the meantime (version mismatch) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pipelines_set_enabled: {
+        parameters: {
+            query: {
+                /** @description Id of the pipeline */
+                pipeline_id: string;
+                /** @description Whether the watchdog starts the pipeline */
+                enabled: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PipelineResponse"];
+                };
+            };
+            /** @description There is no such pipeline */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pipelines_delete: {
+        parameters: {
+            query: {
+                /** @description Id of the pipeline */
+                pipeline_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeletePipelineResponse"];
+                };
+            };
+            /** @description There is no such pipeline */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pipelines_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PipelineListResponse"];
+                };
+            };
+        };
+    };
+    pipelines_inspect: {
+        parameters: {
+            query: {
+                /** @description Id of the pipeline */
+                pipeline_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PipelineResponse"];
+                };
+            };
+            /** @description There is no such pipeline */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pipelines_run: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description `respond-async` to receive 202 at once and fetch the result from `/tasks/retrieve` */
+                Prefer?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunRequest"];
+            };
+        };
+        responses: {
+            /** @description Returned immediately with the task pid in the header; the body is sent once the task has finished. A failure is reported in the body as an `ErrorResponse`, whose `code` is 400 or higher; the HTTP status stays 200. Send `Prefer: respond-async` to get the actual status and media type from `/tasks/retrieve` instead. */
+            200: {
+                headers: {
+                    /** @description Pid of the task executing this request (see `/tasks`) */
+                    "X-Siesta-PID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PipelineRunResponse"] | components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description With `Prefer: respond-async`: the task was accepted. Its result, with the actual status and media type, is served by the `Location` (`/tasks/retrieve`; add `wait=true` to wait for it). */
+            202: {
+                headers: {
+                    /** @description Pid of the task executing this request (see `/tasks`) */
+                    "X-Siesta-PID"?: string;
+                    /** @description URL of the result */
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskAcceptedResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pipelines_runs: {
+        parameters: {
+            query?: {
+                /** @description Only runs of this pipeline */
+                pipeline_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PipelineRunsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pipelines_run_status: {
+        parameters: {
+            query: {
+                /** @description Pid of the run */
+                pid: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PipelineRunResponse"];
+                };
+            };
+            /** @description There is no such pipeline run */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pipelines_output: {
+        parameters: {
+            query: {
+                /** @description Pid of the run */
+                pid: string;
+                /** @description Node id */
+                node: string;
+                /** @description Output port of the node, e.g. 'table' */
+                port: string;
+                /** @description Index of the file, for outputs stored as several files (a model: native file, PNG, HTML) */
+                file?: number;
+                /** @description Return a table as JSON rows instead of CSV */
+                as_json?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PipelineOutputResponse"];
+                    "text/csv": string;
+                    "image/png": string;
+                    "text/html": string;
+                    "application/octet-stream": string;
+                };
+            };
+            /** @description There is no such run, node or output */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pipelines_alerts: {
+        parameters: {
+            query?: {
+                /** @description Only alerts of this pipeline */
+                pipeline_id?: string | null;
+                /** @description open or acknowledged */
+                state?: string | null;
+                /** @description Only alerts fired at or after this ISO 8601 time */
+                since?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pipelines_acknowledge_alert: {
+        parameters: {
+            query: {
+                /** @description Id of the alert */
+                alert_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertResponse"];
+                };
+            };
+            /** @description There is no such alert */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pipelines_watchdog: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WatchdogStatusResponse"];
                 };
             };
         };

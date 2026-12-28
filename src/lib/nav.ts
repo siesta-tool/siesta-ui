@@ -1,12 +1,14 @@
 import {
 	analyticsOutline,
 	cloudUploadOutline,
+	gitBranchOutline,
 	gitNetworkOutline,
 	gridOutline,
 	layersOutline,
 	pulseOutline,
 	searchOutline,
-	settingsOutline
+	settingsOutline,
+	sparklesOutline
 } from 'ionicons/icons';
 
 export interface NavItem {
@@ -60,6 +62,23 @@ export const NAV: { group: string; items: NavItem[] }[] = [
 				label: 'Analysis',
 				icon: analyticsOutline,
 				description: 'Analyses, group comparison, process models'
+			},
+			{
+				href: '/generation',
+				label: 'Generation',
+				icon: sparklesOutline,
+				description: 'Synthesize event logs'
+			}
+		]
+	},
+	{
+		group: 'Automate',
+		items: [
+			{
+				href: '/pipelines',
+				label: 'Pipelines',
+				icon: gitBranchOutline,
+				description: 'Pipelines, triggers, runs and alerts'
 			}
 		]
 	},

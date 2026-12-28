@@ -13,3 +13,4 @@ api/openapi.json
 src/lib/api/schema.d.ts
 src/lib/api/meta.ts
 src/lib/api/forms.ts
+src/lib/api/schemas.ts
