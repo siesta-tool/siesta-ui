@@ -239,6 +239,14 @@ h3 {
 	grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
 }
 
+/* Native scrollbars and form controls follow the theme. */
+:root {
+	color-scheme: light;
+}
+:root.ion-palette-dark {
+	color-scheme: dark;
+}
+
 .card {
 	background: var(--s-surface);
 	border: 1px solid var(--s-border);

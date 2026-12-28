@@ -356,7 +356,7 @@
 	</div>
 
 	<div class="grid cols-2 section">
-		<div class="card">
+		<div class="card fill">
 			<div class="card-head">
 				<h2>Task activity <span class="sub">· finished per hour, last 24 h</span></h2>
 				<button class="link-btn" onclick={() => (showTables.activity = !showTables.activity)}>
@@ -365,11 +365,14 @@
 			</div>
 			{#if showTables.activity}
 				<div class="table-wrap scroll">
-					<table class="data">
+					<table class="data compact">
 						<thead>
 							<tr>
-								<th>Hour</th><th class="num">Completed</th><th class="num">
-									Cancelled / interrupted
+								<th>Hour</th><th class="num">Completed</th><th
+									class="num"
+									title="Cancelled or interrupted"
+								>
+									Cancelled
 								</th><th class="num">Failed</th>
 							</tr>
 						</thead>
@@ -378,7 +381,11 @@
 								.filter((b) => b.completed + b.stopped + b.failed > 0)
 								.reverse() as b (b.start.getTime())}
 								<tr>
-									<td>{formatTime(b.start)}</td><td class="num">{b.completed}</td><td class="num">
+									<td>{narrow.current ? hourOnly.format(b.start) : formatTime(b.start)}</td><td
+										class="num"
+									>
+										{b.completed}
+									</td><td class="num">
 										{b.stopped}
 									</td><td class="num">{b.failed}</td>
 								</tr>
@@ -595,9 +602,40 @@
 		color: var(--s-text-3);
 		margin-bottom: 6px;
 	}
+	/* A card whose table fills the height its grid row gives it (at least the chart's 240 px),
+	   scrolling inside rather than leaving a gap below or growing the row. */
+	.card.fill {
+		display: flex;
+		flex-direction: column;
+	}
+	.card.fill > .scroll {
+		flex: 1 1 auto;
+		height: 0;
+		min-height: 240px;
+		max-height: none;
+	}
 	.scroll {
 		max-height: 240px;
 		overflow-y: auto;
+	}
+	.data.compact th,
+	.data.compact td {
+		white-space: nowrap;
+	}
+	@media (max-width: 640px) {
+		.data.compact th,
+		.data.compact td {
+			padding-left: 6px;
+			padding-right: 6px;
+		}
+		.data.compact th {
+			letter-spacing: 0;
+		}
+	}
+	.data.compact thead th {
+		position: sticky;
+		top: 0;
+		background: var(--s-surface);
 	}
 	.failure {
 		display: block;
