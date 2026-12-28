@@ -257,7 +257,7 @@
 		border-radius: 2px;
 	}
 	.layout {
-		grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+		grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr));
 		margin-bottom: 16px;
 	}
 	.kv {

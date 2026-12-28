@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
+	import { MediaQuery } from 'svelte/reactivity';
 	import {
 		alertCircleOutline,
 		archiveOutline,
@@ -31,6 +32,7 @@
 		formatDuration,
 		formatNumber,
 		formatTime,
+		LOCALE,
 		relativeTime,
 		secondsBetween
 	} from '#lib/util/format.js';
@@ -45,6 +47,8 @@
 
 	const poller = poll(
 		async () => {
+			// Listing the namespaces reads the storage: it tells whether the storage is reachable.
+			const storageCheck = logContext.refresh();
 			try {
 				status = await unwrap(api.GET('/system/status'));
 				statusError = null;
@@ -52,6 +56,7 @@
 			} catch (e) {
 				statusError = e instanceof Error ? e.message : String(e);
 			}
+			await storageCheck;
 		},
 		() => (tasks.active.length > 0 ? 5_000 : 15_000)
 	);
@@ -60,7 +65,6 @@
 	function refresh() {
 		void poller.now();
 		void tasks.refresh().catch(() => {});
-		void logContext.refresh();
 	}
 
 	const tm = $derived(status?.tasks ?? null);
@@ -72,6 +76,21 @@
 	const finished24h = $derived(hourly.reduce((n, b) => n + b.completed + b.failed + b.stopped, 0));
 	const totalLogs = $derived(logContext.namespaces.reduce((n, ns) => n + ns.log_count, 0));
 
+	/** Online once the storage manager exists and the namespaces could be listed from it. */
+	const storageState = $derived.by((): 'online' | 'offline' | 'checking' => {
+		if (status && !status.storage.manager) return 'offline';
+		if (logContext.error) return 'offline';
+		return status && logContext.loaded ? 'online' : 'checking';
+	});
+
+	/** Free task slots: green while at least half are free, amber while some are, red when none. */
+	const freeSlots = $derived(tm ? Math.max(0, tm.max_concurrent - tm.running.length) : null);
+	const slotsTone = $derived.by(() => {
+		if (!tm || freeSlots === null) return 'neutral' as const;
+		if (freeSlots === 0) return 'critical' as const;
+		return freeSlots * 2 >= tm.max_concurrent ? ('good' as const) : ('warning' as const);
+	});
+
 	const STATE_ORDER: TaskState[] = [
 		'running',
 		'queued',
@@ -80,6 +99,10 @@
 		'cancelled',
 		'interrupted'
 	];
+
+	/** Phone-sized screens: fewer axis labels, room for a wrapped legend. */
+	const narrow = new MediaQuery('max-width: 640px');
+	const hourOnly = new Intl.DateTimeFormat(LOCALE, { hour: 'numeric' });
 
 	function activityOption(c: VizColors) {
 		const series = [
@@ -90,7 +113,7 @@
 		// Round only the end of each bar: the topmost non-empty segment.
 		const top = hourly.map((b) => (b.failed ? 2 : b.stopped ? 1 : b.completed ? 0 : -1));
 		return {
-			grid: { left: 36, right: 12, top: 36, bottom: 28 },
+			grid: { left: 36, right: 12, top: narrow.current ? 60 : 36, bottom: 28 },
 			legend: {
 				top: 0,
 				left: 0,
@@ -108,10 +131,10 @@
 			},
 			xAxis: {
 				type: 'category',
-				data: hourly.map((b) => formatTime(b.start)),
+				data: hourly.map((b) => (narrow.current ? hourOnly.format(b.start) : formatTime(b.start))),
 				axisLine: { lineStyle: { color: c.axis } },
 				axisTick: { show: false },
-				axisLabel: { color: c.ink2, interval: 3 }
+				axisLabel: { color: c.ink2, interval: narrow.current ? 5 : 3, hideOverlap: true }
 			},
 			yAxis: {
 				type: 'value',
@@ -151,8 +174,9 @@
 			},
 			xAxis: {
 				type: 'value',
+				splitNumber: narrow.current ? 3 : 5,
 				splitLine: { lineStyle: { color: c.grid } },
-				axisLabel: { color: c.ink2, formatter: (v: number) => formatDuration(v) }
+				axisLabel: { color: c.ink2, hideOverlap: true, formatter: (v: number) => formatDuration(v) }
 			},
 			yAxis: {
 				type: 'category',
@@ -249,10 +273,18 @@
 		<StatTile
 			label="Storage"
 			icon={archiveOutline}
-			tone="accent"
-			value={status?.storage.type ?? '–'}
+			tone={storageState === 'online'
+				? 'good'
+				: storageState === 'offline'
+					? 'critical'
+					: 'neutral'}
+			value={storageState === 'online' ? 'Online' : storageState === 'offline' ? 'Offline' : '…'}
 		>
-			<span>{status?.storage.manager ?? '–'}</span>
+			<span class="ellipsis" title={logContext.error ?? ''}>
+				{status ? status.storage.type.toUpperCase() : '–'}{status?.storage.manager
+					? ` · ${status.storage.manager}`
+					: ''}{logContext.error ? ` · ${logContext.error}` : ''}
+			</span>
 			<span>
 				{formatNumber(totalLogs)} log{totalLogs === 1 ? '' : 's'} in {logContext.namespaces.length} namespace{logContext
 					.namespaces.length === 1
@@ -263,10 +295,12 @@
 		<StatTile
 			label="Task slots"
 			icon={hardwareChipOutline}
-			tone={tm && tm.running.length >= tm.max_concurrent ? 'warning' : 'accent'}
+			tone={slotsTone}
 			value={tm ? `${tm.running.length} / ${tm.max_concurrent}` : '–'}
 		>
-			<span>{tm?.counts.queued ?? 0} queued · {finished24h} finished in 24 h</span>
+			<span>
+				{freeSlots ?? '–'} free · {tm?.counts.queued ?? 0} queued · {finished24h} finished in 24 h
+			</span>
 			<span>Keeps the last {tm?.history ?? '–'} finished tasks</span>
 		</StatTile>
 	</div>
@@ -508,7 +542,7 @@
 		margin-top: 16px;
 	}
 	.grid.cols-3 {
-		grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+		grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
 	}
 	.ellipsis {
 		overflow: hidden;

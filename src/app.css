@@ -232,11 +232,11 @@ h3 {
 }
 
 .grid.cols-4 {
-	grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+	grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr));
 }
 
 .grid.cols-2 {
-	grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+	grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
 }
 
 .card {

@@ -196,7 +196,7 @@
 		align-items: start;
 	}
 	.fields.grid {
-		grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+		grid-template-columns: repeat(auto-fill, minmax(min(210px, 100%), 1fr));
 	}
 	.fields.stack {
 		grid-template-columns: 1fr;
